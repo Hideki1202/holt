@@ -76,3 +76,65 @@ describe('holt CLI', () => {
     expect((await holt('init', '--bogus')).code).toBe(EXIT_USAGE);
   });
 });
+
+describe('a full task cycle', () => {
+  const ok = async (...argv: string[]) => {
+    const result = await holt(...argv);
+    expect(result.stderr).toBe('');
+    expect(result.code).toBe(EXIT_OK);
+    return result.stdout;
+  };
+
+  it('config → init → task → save → diff → done → release → log', async () => {
+    expect(await ok('config', 'user.name', 'Ada')).toContain('user.name = Ada');
+    expect(await ok('config', 'user.name')).toBe('Ada\n');
+
+    await ok('init', 'Demo');
+    await writeFile(join(root, 'app.txt'), 'v1\n');
+    await ok('save', 'base');
+    expect(await ok('status')).toContain('Everything is saved.');
+
+    expect(await ok('task', 'new', 'Login page', '--type', 'feat')).toContain('switched to task-1');
+    await writeFile(join(root, 'app.txt'), 'v1\nlogin\n');
+    expect(await ok('status')).toContain('~ app.txt');
+    expect(await ok('diff')).toContain('+login');
+    await ok('save', 'add login');
+
+    const list = await ok('task', 'list');
+    expect(list).toContain('Doing');
+    expect(list).toMatch(/#1\s+feat\s+Login page\s+← current/);
+
+    expect(await ok('task', 'done')).toContain('fast-forward');
+    const release = await ok('release', 'minor');
+    expect(release).toContain('Released v0.1.0');
+    expect(release).toContain('- Login page (#1)');
+    expect(await ok('release', 'list')).toContain('v0.1.0');
+
+    const log = await ok('log');
+    expect(log).toContain('#1 add login');
+    expect(log).toContain('base');
+
+    expect(await ok('undo')).toContain('add login');
+    expect(await ok('status')).toContain('~ app.txt');
+  });
+
+  it('lists the files in conflict when a task cannot be finished', async () => {
+    await ok('init');
+    await writeFile(join(root, 'a.txt'), 'base\n');
+    await ok('save', 'base');
+    await ok('task', 'new', 'One');
+    await writeFile(join(root, 'a.txt'), 'one\n');
+    await ok('save', 'one');
+    await ok('task', 'new', 'Two');
+    await writeFile(join(root, 'a.txt'), 'two\n');
+    await ok('save', 'two');
+    await ok('task', 'done', '1');
+    await ok('task', 'switch', '2');
+
+    const done = await holt('task', 'done');
+    expect(done.code).toBe(EXIT_ERROR);
+    expect(done.stderr).toContain('both changed 1 file(s)');
+    expect(done.stderr).toContain('  a.txt');
+    expect(await ok('task', 'sync')).toContain('a.txt');
+  });
+});

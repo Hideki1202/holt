@@ -98,7 +98,7 @@ export async function run(argv: string[], environment: CliEnvironment): Promise<
       return EXIT_USAGE;
     }
     if (isHoltError(error)) {
-      out.error(error.message, error.hint);
+      out.error(error.message, error.hint, error.details?.paths);
       return EXIT_ERROR;
     }
     out.error(error instanceof Error ? (error.stack ?? error.message) : String(error));

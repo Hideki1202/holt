@@ -1,5 +1,6 @@
 import { Repository } from '@holt/core';
 import { type Command, UsageError } from '../command.js';
+import { countChanges, shortHash } from '../output.js';
 
 export const saveCommand: Command = {
   name: 'save',
@@ -14,21 +15,14 @@ export const saveCommand: Command = {
 
     const { color } = out;
     out.success(
-      `Saved ${color.accent(hash.slice(0, 8))} on ${color.bold(save.branch)}  ${save.message}`,
+      `Saved ${color.accent(shortHash(hash))} on ${color.bold(save.branch)}  ${save.message}`,
     );
     if (save.taskId) out.detail('task', `#${save.taskId}`);
-    out.detail(
-      'changes',
-      [
-        color.green(`${changes.added.length} added`),
-        color.yellow(`${changes.modified.length} modified`),
-        color.red(`${changes.deleted.length} deleted`),
-      ].join(color.dim(' · ')),
-    );
+    out.detail('changes', countChanges(out, changes));
+    if (save.parents.length > 1) out.detail('merge', 'sync finished, both histories recorded');
     for (const entry of skipped) {
-      out.warn(
-        `skipped ${entry.path} (${entry.reason === 'symlink' ? 'symbolic link' : 'not a regular file'})`,
-      );
+      const reason = entry.reason === 'symlink' ? 'symbolic link' : 'not a regular file';
+      out.warn(`skipped ${entry.path} (${reason})`);
     }
     return 0;
   },

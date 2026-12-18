@@ -75,8 +75,44 @@ export class Output {
     this.stderr.write(`${this.errorColor.yellow('warning:')} ${text}\n`);
   }
 
-  error(text: string, hint?: string): void {
+  error(text: string, hint?: string, paths: readonly string[] = []): void {
     this.stderr.write(`${this.errorColor.red('error:')} ${text}\n`);
+    for (const path of paths) this.stderr.write(`  ${path}\n`);
     if (hint) this.stderr.write(`${this.errorColor.dim(`hint: ${hint}`)}\n`);
   }
+}
+
+/** Short form of a hash for display. */
+export function shortHash(hash: string): string {
+  return hash.slice(0, 8);
+}
+
+/** `2026-12-17 21:30` in local time. */
+export function formatDate(iso: string): string {
+  const date = new Date(iso);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** One line per changed file: `+ added`, `~ modified`, `- deleted`. */
+export function printChanges(
+  out: Output,
+  changes: { added: string[]; modified: string[]; deleted: string[] },
+): void {
+  const { color } = out;
+  for (const path of changes.added) out.line(`  ${color.green(`+ ${path}`)}`);
+  for (const path of changes.modified) out.line(`  ${color.yellow(`~ ${path}`)}`);
+  for (const path of changes.deleted) out.line(`  ${color.red(`- ${path}`)}`);
+}
+
+export function countChanges(
+  out: Output,
+  changes: { added: string[]; modified: string[]; deleted: string[] },
+): string {
+  const { color } = out;
+  return [
+    color.green(`${changes.added.length} added`),
+    color.yellow(`${changes.modified.length} modified`),
+    color.red(`${changes.deleted.length} deleted`),
+  ].join(color.dim(' · '));
 }

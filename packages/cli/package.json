@@ -15,6 +15,7 @@
     "node": ">=20.12"
   },
   "dependencies": {
-    "@holt/core": "^0.1.0"
+    "@holt/core": "^0.1.0",
+    "@holt/server": "^0.1.0"
   }
 }
