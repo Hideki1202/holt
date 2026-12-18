@@ -1,0 +1,26 @@
+{
+  "name": "@holt/actions",
+  "version": "0.1.0",
+  "description": "Transport-agnostic actions over the Holt core, shared by the desktop app and the server.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "@holt/core": "^0.1.0"
+  }
+}
