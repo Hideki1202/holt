@@ -10,27 +10,81 @@
 ## Packages
 
 ```
-            ┌──────────┐    ┌──────────┐
- terminal ─▶│ @holt/cli│    │ @holt/web│◀─ browser
-            └────┬─────┘    └────┬─────┘
-                 │               │ HTTP (JSON)
-                 │          ┌────▼───────┐
-                 │          │@holt/server│
-                 │          └────┬───────┘
-                 ▼               ▼
-            ┌──────────────────────────┐
-            │        @holt/core        │  the only code that reads or writes
-            └────────────┬─────────────┘
-                         ▼
-          .holt/ in each project   ~/.holt/ (registry, config)
+                                   ┌─────────────────────────────────┐
+            ┌──────────┐           │ @holt/desktop (Electron)        │
+ terminal ─▶│ @holt/cli│           │  window (React) ─IPC─▶ main     │
+            └────┬─────┘           └──────────────────────┬──────────┘
+                 │      ┌────────────┐                    │
+                 │      │@holt/server│◀─ HTTP (integrations, fallback)
+                 │      └─────┬──────┘                    │
+                 │            ▼                           ▼
+                 │      ┌─────────────────────────────────────┐
+                 │      │         @holt/actions               │  one contract for every UI
+                 │      └──────────────────┬──────────────────┘
+                 ▼                         ▼
+            ┌─────────────────────────────────────┐
+            │              @holt/core             │  the only code that reads or writes
+            └──────────────────┬──────────────────┘
+                               ▼
+              .holt/ in each project   ~/.holt/ (registry, config)
 ```
 
-| Package                    | Responsibility                                                       | Depends on         |
-| -------------------------- | -------------------------------------------------------------------- | ------------------ |
-| `@holt/core`               | Storage, saves, branches, tasks, releases, diffs. Pure Node, no UI.  | `ignore`           |
-| `@holt/cli`                | Parses arguments, calls the core, formats output. No business rules. | core               |
-| `@holt/server` _(planned)_ | Local HTTP API over the core for the web app.                        | core               |
-| `@holt/web` _(planned)_    | Dashboard, Kanban, releases, diff viewer. Talks only to the server.  | server's API types |
+| Package         | Responsibility                                                              | Depends on              |
+| --------------- | --------------------------------------------------------------------------- | ----------------------- |
+| `@holt/core`    | Storage, saves, branches, tasks, releases, diffs. Pure Node, no UI.         | `ignore`                |
+| `@holt/cli`     | Parses arguments, calls the core, formats output. No business rules.        | core, server            |
+| `@holt/server`  | Local HTTP API over the core: integrations and the browser fallback.        | core                    |
+| `@holt/actions` | Typed actions over the core, shared by the desktop app and the server.      | core                    |
+| `@holt/desktop` | The visual platform as an Electron app: dashboard, Kanban, releases, diffs. | actions, core (bundled) |
+
+### Why a desktop app
+
+The visual platform is an Electron app rather than a web page. Electron runs Node, so the app's
+main process imports `@holt/core` directly and the window talks to it over IPC. That removes the
+local port and the access token a browser UI needs, and the app can live in the taskbar like any
+other tool. The cost is in distribution (installers per OS, code signing), not in the code: the
+interface is React + TypeScript either way. Tauri was considered and rejected for now: its
+backend is Rust, so the Node core would have to run as a separate process or be rewritten.
+
+The **actions** layer (`@holt/actions`) is the contract between the engine and every visual front
+end: plain functions with typed inputs and outputs, and errors serialized with their code, hint
+and details. The desktop app calls them over IPC, the server over HTTP
+(`POST /api/actions/:name`), so the two can never drift apart. Inputs are validated, since they
+come from another process.
+
+## Inside `@holt/desktop`
+
+```
+src/
+  main/        Electron main process: window, IPC, folder picker, file watching
+    index.ts   security setup, single instance, `--project=<id>`, smoke-test hook
+    watcher.ts debounced fs.watch on ~/.holt and the open project
+    window-state.ts
+  preload/     exposes `window.holt` (invoke, pickFolder, watch, events) via contextBridge
+  shared/      the bridge's type and channel names
+  renderer/    React app: Dashboard, Board, Timeline, Releases, Changes, Settings
+resources/     icon (SVG source + rendered PNGs)
+electron-builder.yml
+```
+
+**How a click becomes a save.** A button calls `call('save', input)` in the renderer, which goes
+through `window.holt.invoke` (preload) to `ipcMain.handle('holt:invoke')` in the main process,
+which runs `runAction(actions, 'save', input)` from `@holt/actions` against `@holt/core`. The
+result comes back as `{ ok, value }` or `{ ok: false, error }`.
+
+**Security.** The window runs with `contextIsolation`, `sandbox` and no Node integration, under a
+strict CSP, and only sees the bridge. The main process answers IPC only from the app's own page,
+whitelists action names, blocks navigation, new windows and webviews, and grants no permission
+except writing to the clipboard. Links open in the system browser.
+
+**Browser mode.** `holt ui --browser` serves the same built renderer from `@holt/server`. When
+`window.holt` is missing, the renderer talks HTTP to `/api/actions/:name` with the token from the
+URL, and polls for changes instead of watching files.
+
+**Build.** `electron-vite` compiles main, preload and renderer; the workspace packages are bundled
+into the main process, so the packaged app has no `node_modules`. `electron-builder` turns `out/`
+into installers. `HOLT_SMOKE_SCREENSHOT=file.png` makes the app render once, save a screenshot
+and quit, which CI uses as a smoke test.
 
 Dependencies only point down the diagram. A front end that needs something the core cannot do
 gets it added to the core, so the CLI and the UI can never disagree.
@@ -42,24 +96,64 @@ src/
   index.ts            public API; anything not exported here is internal
   errors.ts           HoltError + stable error codes
   context.ts          HoltContext: global store + clock, injected everywhere
-  repository.ts       Repository: init, open, head, save (the facade front ends use)
+  repository.ts       Repository: the facade front ends use (init, status, save, undo,
+                      log, tasks, merge, sync, diff, releases)
   objects/
     format.ts         object header, hashing, encode/decode
     object-store.ts   ObjectStore interface + FsObjectStore
   storage/
-    global-store.ts   ~/.holt: registry.json, config.json
+    global-store.ts   ~/.holt: registry.json, config.json (+ holt config keys)
     repo-layout.ts    every path inside .holt/
     refs.ts           HEAD and branches
     task-store.ts     tasks.json
     release-store.ts  releases.json
     lock.ts           exclusive lock files
     fs-utils.ts       atomic writes, JSON helpers
-  worktree.ts         walks the project, hashes and stores files
+  worktree.ts         walks the project, hashes (and optionally stores) files
+  checkout.ts         writes a snapshot back to disk (switch, done, sync)
   ignore.ts           .holtignore matching
-  snapshot.ts         Save objects
+  snapshot.ts         Save objects (schema 2: `parents`; reads schema 1)
+  history.ts          ancestors, isAncestor, mergeBase over the save graph
+  merge.ts            file-level three-way merge, conflict markers
   diff.ts             file-level diff between two snapshots
+  line-diff.ts        Myers line diff and unified hunks
+  file-diff.ts        per-file line diffs for a set of changes
+  release.ts          SemVer and changelog rendering
   canonical-json.ts   deterministic JSON for hashing
+  concurrency.ts      bounded parallel map
 ```
+
+## Inside `@holt/server`
+
+```
+src/
+  index.ts    startServer(): Host check, token check, routing, error mapping
+  routes.ts   one entry per endpoint, each a thin call into the core
+  http.ts     JSON helpers, security headers, core error code → HTTP status
+  page.ts     minimal page listing projects, when no built interface is available
+```
+
+| Endpoint                                    | Purpose                                  |
+| ------------------------------------------- | ---------------------------------------- |
+| `GET /api/projects`                         | Registered projects with a summary each  |
+| `GET /api/projects/:id`                     | One project's summary                    |
+| `GET /api/projects/:id/status`              | Branch, active task, unsaved changes     |
+| `GET /api/projects/:id/log?branch=&limit=`  | Saves, newest first                      |
+| `GET /api/projects/:id/saves/:hash`         | One save (hash or prefix)                |
+| `GET /api/projects/:id/diff?save=\|task=`   | Line diffs                               |
+| `GET /api/projects/:id/tasks`               | Tasks                                    |
+| `POST /api/projects/:id/tasks`              | Create a task (`{ title, type, start }`) |
+| `POST /api/projects/:id/tasks/:task/switch` | Switch to a task (`{ force }`)           |
+| `POST /api/projects/:id/tasks/:task/done`   | Finish a task                            |
+| `GET /api/projects/:id/releases`            | Releases and changelogs                  |
+| `GET /api/config`, `GET /api/health`        | Preferences, liveness                    |
+
+**Security model.** The server listens on `127.0.0.1` only. `holt ui` generates a random token
+per run and opens `http://127.0.0.1:<port>/#token=…`; the fragment never leaves the browser.
+Every `/api/*` call must send `Authorization: Bearer <token>`, and the `Host` header must name
+the server, which defeats DNS rebinding. No CORS headers are sent, and writes require
+`Content-Type: application/json`, so other web pages can neither read responses nor send
+"simple" cross-site requests. The page itself runs under a strict, nonce-based CSP.
 
 ### Design decisions
 
@@ -82,6 +176,11 @@ src/
 - **Bounded parallelism.** Files are hashed with a concurrency limit, so large projects do not run
   out of file handles.
 - **Error codes as API.** Front ends map `HoltError.code` to exit codes or HTTP statuses.
+- **Branch moves are guarded.** Switching, finishing and syncing refuse to run with unsaved
+  changes (`UNSAVED_CHANGES`) unless forced, and only ever touch tracked paths. When both
+  branches sit on the same save, switching moves no file and unsaved work comes along.
+- **The branch pointer moves last.** A save or merge writes its objects first and updates the
+  branch file at the end, so a crash leaves the previous state intact.
 
 ### Known limits (deliberate for v0.1)
 
@@ -93,14 +192,10 @@ src/
 | Objects are stored uncompressed               | Easy to inspect while the format settles                   | zlib compression, signaled in the header                     |
 | Only the root `.holtignore` is read           | Covers most projects                                       | Nested `.holtignore` files                                   |
 | Symbolic links and file modes are not tracked | Rare in the target use                                     | A `mode` per entry once `tree` objects exist                 |
+| Merges are file-level                         | Matches the spec; conflicts are explicit                   | Line-level three-way merge (diff3) on top of the Myers diff  |
+| History walks read every save                 | Histories are short for a single user                      | A commit-graph cache                                         |
+| Versions are `X.Y.Z` only                     | Covers releases of personal projects                       | Pre-release and build tags                                   |
 
 ## Roadmap
 
-1. **Core engine**: storage, `init`, `save` ✅
-2. `status`, `log`, `undo`
-3. Tasks: `task new/list/switch/done`, branch switching with a dirty-tree check
-4. Line diff and three-way merge into `main`, with conflict reporting
-5. Releases: SemVer bump, Markdown changelog from finished tasks
-6. `@holt/server` + `holt ui`
-7. `@holt/web`: dashboard, Kanban, releases, diff viewer
-8. Performance: stat cache, `tree` objects, compression, garbage collection
+See [tasks.md](../tasks.md).

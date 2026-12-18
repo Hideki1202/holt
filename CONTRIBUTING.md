@@ -4,6 +4,8 @@ Thanks for helping. This guide covers setup, the rules the codebase relies on, a
 
 ## Setup
 
+Use Node.js 22 LTS (20.19 at least: the desktop tooling needs it).
+
 ```sh
 npm install
 npm run build     # tsc -b, all packages
@@ -11,6 +13,7 @@ npm test          # vitest, runs against the TypeScript sources
 npm run lint      # biome: lint + format check
 npm run format    # biome: fix what it can
 npm run check     # everything CI runs
+npm run desktop   # the desktop app in development mode, with hot reload
 ```
 
 Try the CLI from a scratch folder outside this repository (otherwise you would turn the Holt
@@ -28,7 +31,7 @@ When you run the CLI by hand, set `HOLT_HOME` to a scratch folder to do the same
 
 ## Rules the architecture depends on
 
-1. **Only `@holt/core` touches Holt data.** The CLI, the server and the web app never read or write
+1. **Only `@holt/core` touches Holt data.** The CLI, the server and the desktop app never read or write
    `.holt/` or `~/.holt/` themselves. They call the core's public API (`packages/core/src/index.ts`).
 2. **Front ends switch on error codes, not messages.** Throw `HoltError` with a code from
    `HoltErrorCode`; add a code when a new failure needs its own handling.

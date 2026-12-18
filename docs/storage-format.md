@@ -1,7 +1,8 @@
-# Storage format (schema version 1)
+# Storage format
 
 This document is the contract for everything Holt writes to disk. Another implementation that
-follows it can read and write Holt projects. Changes to it bump `SCHEMA_VERSION`.
+follows it can read and write Holt projects. Changes to it bump `SCHEMA_VERSION` (JSON files,
+currently 1) or `SAVE_SCHEMA_VERSION` (save objects, currently 2).
 
 ## Global directory
 
@@ -55,6 +56,7 @@ follows it can read and write Holt projects. Changes to it bump `SCHEMA_VERSION`
     objects/ab/cdef…  content-addressed objects
     tasks.json
     releases.json
+    MERGE_HEAD        hash of the main save being merged, only while `task sync` waits on conflicts
     holt.lock         present only while a process mutates the project
 ```
 
@@ -72,7 +74,9 @@ follows it can read and write Holt projects. Changes to it bump `SCHEMA_VERSION`
 
 ### Branch names
 
-`[A-Za-z0-9][A-Za-z0-9._-]{0,99}`, not `HEAD`, not ending in `.` or `.tmp`.
+`[A-Za-z0-9][A-Za-z0-9._-]{0,99}`, not `HEAD`, not ending in `.` or `.tmp`. The branch of task
+`<id>` is `task-<id>`. It is created from `main` when the task starts, and is kept after the task
+is done, so its history stays viewable.
 
 ## Objects
 
@@ -102,14 +106,16 @@ A UTF-8 JSON body in canonical form:
 - no insignificant whitespace;
 - strings and numbers as `JSON.stringify` writes them.
 
+Shown formatted here for reading; on disk it is a single line:
+
 ```json
 {
   "author": "hideki",
   "branch": "main",
   "files": { "README.md": "<blob hash>", "src/index.ts": "<blob hash>" },
   "message": "first save",
-  "parent": null,
-  "schemaVersion": 1,
+  "parents": [],
+  "schemaVersion": 2,
   "taskId": null,
   "timestamp": "2026-12-17T20:00:00.000Z"
 }
@@ -117,8 +123,8 @@ A UTF-8 JSON body in canonical form:
 
 | Field           | Type             | Meaning                                  |
 | --------------- | ---------------- | ---------------------------------------- |
-| `schemaVersion` | number           | `1`                                      |
-| `parent`        | hash or `null`   | previous save on the branch              |
+| `schemaVersion` | number           | `2`                                      |
+| `parents`       | array of hashes  | previous saves (see below)               |
 | `taskId`        | string or `null` | task active on the branch when saving    |
 | `branch`        | string           | branch the save was made on              |
 | `message`       | string           | trimmed, non-empty                       |
@@ -128,6 +134,34 @@ A UTF-8 JSON body in canonical form:
 
 Paths in `files` are relative to the project root, use `/` as separator, and never include
 `.holt/` or anything `.holtignore` excludes. Empty directories are not recorded.
+
+`parents` is empty for a branch's first save, holds one hash for a normal save, and two for a
+merge. The first parent is always the branch's own previous save, so following first parents
+gives the branch's history. A merge into `main` lists `[main, task]`; a `task sync` lists
+`[task, main]`.
+
+**Schema 1 saves** have `"parent": <hash or null>` instead of `parents`. They are never rewritten
+(objects are immutable); readers convert them to `parents: []` or `[parent]`.
+
+### Merging
+
+`holt task done` merges file by file against the nearest common ancestor ("base"): a side that
+left a file as it was in the base gives way to the side that changed it. When both sides changed
+a file differently (including one deleting it), that file is a conflict and nothing is written.
+
+`holt task sync` merges `main` into the task. Without conflicts it writes the merge save at once.
+With conflicts it writes the merged files, puts each conflicting text file between markers
+
+```
+<<<<<<< task-<id>
+(task version)
+=======
+(main version)
+>>>>>>> main
+```
+
+keeps the task's version of conflicting binary files, and writes `.holt/MERGE_HEAD`. The next
+`holt save` uses it as the second parent and deletes it.
 
 ## `tasks.json`
 
