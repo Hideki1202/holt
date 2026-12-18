@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createContext, type HoltContext } from '../src/index.js';
@@ -12,6 +12,9 @@ export interface Sandbox {
   /** Writes a file relative to `root`, creating folders as needed. */
   write(path: string, content: string | Uint8Array): Promise<void>;
   remove(path: string): Promise<void>;
+  /** Reads a file relative to `root` as UTF-8, or `null` if it does not exist. */
+  read(path: string): Promise<string | null>;
+  exists(path: string): Promise<boolean>;
   cleanup(): Promise<void>;
 }
 
@@ -38,6 +41,19 @@ export async function createSandbox(): Promise<Sandbox> {
     },
     async remove(path) {
       await rm(join(root, path), { recursive: true, force: true });
+    },
+    async read(path) {
+      try {
+        return await readFile(join(root, path), 'utf8');
+      } catch {
+        return null;
+      }
+    },
+    async exists(path) {
+      return stat(join(root, path)).then(
+        () => true,
+        () => false,
+      );
     },
     async cleanup() {
       await rm(base, { recursive: true, force: true });

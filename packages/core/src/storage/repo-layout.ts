@@ -35,6 +35,10 @@ export class RepoLayout {
   get releasesPath(): string {
     return join(this.holtDir, 'releases.json');
   }
+  /** Present while `holt task sync` waits for conflicts to be resolved. */
+  get mergeHeadPath(): string {
+    return join(this.holtDir, 'MERGE_HEAD');
+  }
   get lockPath(): string {
     return join(this.holtDir, 'holt.lock');
   }

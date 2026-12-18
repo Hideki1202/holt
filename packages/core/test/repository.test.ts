@@ -100,7 +100,7 @@ describe('Repository.save', () => {
     const result = await repository.save('first save', { author: 'tester' });
 
     expect(result.save).toMatchObject({
-      parent: null,
+      parents: [],
       taskId: null,
       branch: 'main',
       message: 'first save',
@@ -127,7 +127,7 @@ describe('Repository.save', () => {
     await sandbox.write('c.txt', 'three');
     const second = await repository.save('second');
 
-    expect(second.save.parent).toBe(first.hash);
+    expect(second.save.parents).toEqual([first.hash]);
     expect(second.changes).toEqual({ added: ['c.txt'], modified: ['a.txt'], deleted: ['b.txt'] });
   });
 

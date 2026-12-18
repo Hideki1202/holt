@@ -21,7 +21,40 @@ export interface Registry {
   projects: RegisteredProject[];
 }
 
-export type Theme = 'dark' | 'light' | 'system';
+export const THEMES = ['dark', 'light', 'system'] as const;
+export type Theme = (typeof THEMES)[number];
+
+/** Settings `holt config` can read and change. */
+export const CONFIG_KEYS = ['user.name', 'ui.port', 'ui.theme'] as const;
+export type ConfigKey = (typeof CONFIG_KEYS)[number];
+
+export function isConfigKey(key: string): key is ConfigKey {
+  return (CONFIG_KEYS as readonly string[]).includes(key);
+}
+
+function assertConfigKey(key: string): asserts key is ConfigKey {
+  if (!isConfigKey(key)) {
+    throw new HoltError('INVALID_ARGUMENT', `Unknown setting "${key}".`, {
+      hint: `Settings: ${CONFIG_KEYS.join(', ')}.`,
+    });
+  }
+}
+
+export function getConfigValue(config: GlobalConfig, key: string): string {
+  assertConfigKey(key);
+  switch (key) {
+    case 'user.name':
+      return config.user.name;
+    case 'ui.port':
+      return String(config.ui.port);
+    case 'ui.theme':
+      return config.ui.theme;
+  }
+}
+
+function isPort(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 65535;
+}
 
 export interface GlobalConfig {
   schemaVersion: number;
@@ -146,7 +179,7 @@ export class GlobalStore {
       schemaVersion: SCHEMA_VERSION,
       user: { name: typeof user.name === 'string' && user.name ? user.name : defaults.user.name },
       ui: {
-        port: Number.isInteger(ui.port) ? (ui.port as number) : defaults.ui.port,
+        port: isPort(ui.port) ? ui.port : defaults.ui.port,
         theme,
       },
     };
@@ -155,6 +188,45 @@ export class GlobalStore {
   async writeConfig(config: GlobalConfig): Promise<void> {
     await this.mutate(async () => {
       await writeJsonAtomic(this.configPath, { ...config, schemaVersion: SCHEMA_VERSION });
+    });
+  }
+
+  /** Validates and stores one setting, e.g. `setConfigValue('user.name', 'Ada')`. */
+  async setConfigValue(key: string, value: string): Promise<GlobalConfig> {
+    assertConfigKey(key);
+    return this.mutate(async () => {
+      const config = await this.readConfig();
+      const text = value.trim();
+      switch (key) {
+        case 'user.name':
+          if (text === '' || text.length > 100) {
+            throw new HoltError('INVALID_ARGUMENT', 'user.name must be 1 to 100 characters.');
+          }
+          config.user.name = text;
+          break;
+        case 'ui.port': {
+          const port = Number(text);
+          if (!isPort(port)) {
+            throw new HoltError(
+              'INVALID_ARGUMENT',
+              'ui.port must be a whole number from 1 to 65535.',
+            );
+          }
+          config.ui.port = port;
+          break;
+        }
+        case 'ui.theme':
+          if (!THEMES.includes(text as Theme)) {
+            throw new HoltError(
+              'INVALID_ARGUMENT',
+              `ui.theme must be one of: ${THEMES.join(', ')}.`,
+            );
+          }
+          config.ui.theme = text as Theme;
+          break;
+      }
+      await writeJsonAtomic(this.configPath, config);
+      return config;
     });
   }
 
@@ -175,6 +247,10 @@ export class GlobalStore {
       await writeJsonAtomic(this.registryPath, registry);
       return next;
     });
+  }
+
+  async findProject(id: string): Promise<RegisteredProject | undefined> {
+    return (await this.readRegistry()).projects.find((entry) => entry.id === id);
   }
 
   async removeProject(id: string): Promise<boolean> {

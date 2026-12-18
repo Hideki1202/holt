@@ -1,4 +1,4 @@
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { HoltError } from '../errors.js';
 import { isNodeError, pathExists, writeFileAtomic } from '../storage/fs-utils.js';
@@ -23,7 +23,11 @@ export interface ObjectStore {
   saveObject(type: ObjectType, body: Uint8Array): Promise<Hash>;
   /** Reads and verifies an object. Pass `expected` to also check its type. */
   readObject(hash: Hash, expected?: ObjectType): Promise<DecodedObject>;
+  /** Hashes that start with `prefix` (at least 4 hex characters). */
+  findByPrefix(prefix: string): Promise<Hash[]>;
 }
+
+const PREFIX_PATTERN = /^[0-9a-f]{4,64}$/;
 
 /**
  * Stores each object as one file, `objects/<first 2 hex>/<remaining 62 hex>`.
@@ -47,6 +51,26 @@ export class FsObjectStore implements ObjectStore {
     await mkdir(dirname(path), { recursive: true });
     await writeFileAtomic(path, encodeObject(type, body));
     return hash;
+  }
+
+  async findByPrefix(prefix: string): Promise<Hash[]> {
+    const lower = prefix.toLowerCase();
+    if (!PREFIX_PATTERN.test(lower)) {
+      throw new HoltError('INVALID_ARGUMENT', `"${prefix}" is not a hash or hash prefix.`, {
+        hint: 'Use at least 4 hexadecimal characters.',
+      });
+    }
+    let names: string[];
+    try {
+      names = await readdir(join(this.directory, lower.slice(0, 2)));
+    } catch (error) {
+      if (isNodeError(error, 'ENOENT')) return [];
+      throw error;
+    }
+    const rest = lower.slice(2);
+    return names
+      .filter((name) => name.startsWith(rest) && isHash(lower.slice(0, 2) + name))
+      .map((name) => lower.slice(0, 2) + name);
   }
 
   async readObject(hash: Hash, expected?: ObjectType): Promise<DecodedObject> {

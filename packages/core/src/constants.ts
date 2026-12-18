@@ -8,10 +8,17 @@ export const IGNORE_FILE = '.holtignore';
 export const DEFAULT_BRANCH = 'main';
 
 /**
- * Version of every JSON document Holt writes (repo config, registry, tasks,
- * releases, saves). Bump it only together with a migration.
+ * Version of the JSON files Holt writes (repo config, registry, tasks,
+ * releases). Bump it only together with a migration.
  */
 export const SCHEMA_VERSION = 1;
+
+/**
+ * Version of `save` objects. Version 2 replaced `parent` with `parents`
+ * (merges have two). Saves are immutable, so version 1 saves stay on disk
+ * and are converted when read.
+ */
+export const SAVE_SCHEMA_VERSION = 2;
 
 /** Default port of the local UI server (`holt ui`). */
 export const DEFAULT_UI_PORT = 4747;
