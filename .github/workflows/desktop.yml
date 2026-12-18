@@ -1,0 +1,44 @@
+name: Desktop installers
+
+# Builds the Holt desktop app for every OS when a version tag is pushed,
+# or on demand from the Actions tab. Installers are unsigned for now.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  installers:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run dist -w @holt/desktop -- --publish never
+      - name: Smoke test (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y xvfb
+          HOLT_HOME=$RUNNER_TEMP/holt HOLT_SMOKE_SCREENSHOT=$RUNNER_TEMP/smoke.png \
+            xvfb-run -a packages/desktop/release/linux-unpacked/holt-desktop --no-sandbox
+          test -s $RUNNER_TEMP/smoke.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: holt-desktop-${{ matrix.os }}
+          path: |
+            packages/desktop/release/*.exe
+            packages/desktop/release/*.dmg
+            packages/desktop/release/*.AppImage
+            packages/desktop/release/*.deb
+          if-no-files-found: error
