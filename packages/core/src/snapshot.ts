@@ -1,0 +1,70 @@
+import { canonicalStringify } from './canonical-json.js';
+import { SCHEMA_VERSION } from './constants.js';
+import { HoltError } from './errors.js';
+import { type Hash, isHash } from './objects/format.js';
+import type { ObjectStore } from './objects/object-store.js';
+import { isRecord } from './storage/fs-utils.js';
+import type { FileMap } from './worktree.js';
+
+/** A snapshot of the whole project, stored as a `save` object. */
+export interface Save {
+  schemaVersion: number;
+  /** The previous save on the branch, or `null` for the first one. */
+  parent: Hash | null;
+  /** The task the save belongs to, or `null` when saved outside a task. */
+  taskId: string | null;
+  branch: string;
+  message: string;
+  author: string;
+  /** ISO 8601, UTC. */
+  timestamp: string;
+  files: FileMap;
+}
+
+export function serializeSave(save: Save): Buffer {
+  return Buffer.from(canonicalStringify(save), 'utf8');
+}
+
+export function parseSave(body: Buffer, hash: Hash): Save {
+  let value: unknown;
+  try {
+    value = JSON.parse(body.toString('utf8'));
+  } catch (error) {
+    throw new HoltError('CORRUPT_OBJECT', `Save ${hash} is not valid JSON.`, { cause: error });
+  }
+  const invalid = () => new HoltError('CORRUPT_OBJECT', `Save ${hash} is malformed.`);
+  if (!isRecord(value) || !isRecord(value.files)) throw invalid();
+  if (typeof value.schemaVersion !== 'number') throw invalid();
+  if (value.schemaVersion > SCHEMA_VERSION) {
+    throw new HoltError('UNSUPPORTED_SCHEMA', `Save ${hash} was written by a newer Holt.`);
+  }
+  const { parent, taskId, branch, message, author, timestamp } = value;
+  if (parent !== null && !isHash(parent)) throw invalid();
+  if (taskId !== null && typeof taskId !== 'string') throw invalid();
+  if (typeof branch !== 'string' || typeof message !== 'string') throw invalid();
+  if (typeof author !== 'string' || typeof timestamp !== 'string') throw invalid();
+  const files: FileMap = {};
+  for (const [path, fileHash] of Object.entries(value.files)) {
+    if (!isHash(fileHash)) throw invalid();
+    files[path] = fileHash;
+  }
+  return {
+    schemaVersion: value.schemaVersion,
+    parent,
+    taskId,
+    branch,
+    message,
+    author,
+    timestamp,
+    files,
+  };
+}
+
+export async function writeSave(store: ObjectStore, save: Save): Promise<Hash> {
+  return store.saveObject('save', serializeSave(save));
+}
+
+export async function readSave(store: ObjectStore, hash: Hash): Promise<Save> {
+  const { body } = await store.readObject(hash, 'save');
+  return parseSave(body, hash);
+}
