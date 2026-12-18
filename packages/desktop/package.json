@@ -1,0 +1,33 @@
+{
+  "name": "@holt/desktop",
+  "productName": "Holt",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Holt's visual platform: projects, task board, releases and diffs.",
+  "license": "MIT",
+  "author": "Hideki1202",
+  "homepage": "https://github.com/Hideki1202/holt",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit",
+    "icons": "node scripts/build-icons.mjs",
+    "dist": "electron-vite build && electron-builder",
+    "dist:dir": "electron-vite build && electron-builder --dir"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "electron": "45.8.1",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^3.1.0",
+    "highlight.js": "^11.13.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^6.4.6"
+  }
+}

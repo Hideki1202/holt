@@ -1,0 +1,185 @@
+import type { TaskType } from '@holt/core';
+import { type ReactNode, useEffect } from 'react';
+import { useToasts } from '../state';
+
+/** The otter curled into a spiral. */
+export function Logo({ size = 28 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className="logo">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        d="M16 16a2 2 0 1 1 2 2a5 5 0 0 1-5-5a8 8 0 0 1 8-8a11 11 0 0 1 11 11"
+      />
+      <circle cx="25" cy="9" r="1.4" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function Button({
+  children,
+  kind = 'secondary',
+  small = false,
+  ...props
+}: {
+  children: ReactNode;
+  kind?: 'primary' | 'secondary' | 'danger' | 'ghost';
+  small?: boolean;
+} & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button type="button" className={`button ${kind}${small ? ' small' : ''}`} {...props}>
+      {children}
+    </button>
+  );
+}
+
+const TYPE_LABELS: Record<TaskType, string> = {
+  feat: 'feat',
+  fix: 'fix',
+  chore: 'chore',
+  refactor: 'refactor',
+  doc: 'doc',
+};
+
+export function TypeBadge({ type }: { type: TaskType }) {
+  return <span className={`badge type-${type}`}>{TYPE_LABELS[type]}</span>;
+}
+
+export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: string }) {
+  return <span className={`badge tone-${tone}`}>{children}</span>;
+}
+
+export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="empty">
+      <Logo size={36} />
+      <strong>{title}</strong>
+      {children && <div className="muted">{children}</div>}
+    </div>
+  );
+}
+
+export function ErrorBox({ error }: { error: { message: string; hint?: string | undefined } }) {
+  return (
+    <div className="error-box">
+      <strong>{error.message}</strong>
+      {error.hint && <div className="muted">{error.hint}</div>}
+    </div>
+  );
+}
+
+export function Modal({
+  title,
+  children,
+  actions,
+  onClose,
+}: {
+  title: string;
+  children: ReactNode;
+  actions: ReactNode;
+  onClose(): void;
+}) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    // Escape (above) is the keyboard way to close; clicking outside is the mouse way.
+    // biome-ignore lint/a11y/noStaticElementInteractions: backdrop click mirrors Escape
+    <div className="modal-backdrop" onMouseDown={onClose} role="presentation">
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <h2>{title}</h2>
+        <div className="modal-body">{children}</div>
+        <div className="modal-actions">{actions}</div>
+      </div>
+    </div>
+  );
+}
+
+export function Toasts() {
+  const { toasts, dismiss } = useToasts();
+  return (
+    <div className="toasts" aria-live="polite">
+      {toasts.map((toast) => (
+        <div key={toast.id} className={`toast ${toast.kind}`}>
+          <div className="toast-title">{toast.title}</div>
+          {toast.paths && toast.paths.length > 0 && (
+            <ul className="toast-paths">
+              {toast.paths.map((path) => (
+                <li key={path}>{path}</li>
+              ))}
+            </ul>
+          )}
+          {toast.detail && <div className="toast-detail">{toast.detail}</div>}
+          <button type="button" className="toast-close" onClick={() => dismiss(toast.id)}>
+            ×
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Renders a changelog: `##`/`###` headings and `-` lists. No raw HTML. */
+export function Markdown({ text }: { text: string }) {
+  const blocks: ReactNode[] = [];
+  let items: string[] = [];
+  const flush = () => {
+    if (items.length === 0) return;
+    blocks.push(
+      <ul key={`list-${blocks.length}`}>
+        {items.map((item, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: static list
+          <li key={index}>{item}</li>
+        ))}
+      </ul>,
+    );
+    items = [];
+  };
+  for (const line of text.split('\n')) {
+    if (line.startsWith('- ')) {
+      items.push(line.slice(2));
+      continue;
+    }
+    flush();
+    if (line.startsWith('### ')) blocks.push(<h4 key={blocks.length}>{line.slice(4)}</h4>);
+    else if (line.startsWith('## ')) blocks.push(<h3 key={blocks.length}>{line.slice(3)}</h3>);
+    else if (line.trim()) blocks.push(<p key={blocks.length}>{line}</p>);
+  }
+  flush();
+  return <div className="markdown">{blocks}</div>;
+}
+
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export function timeAgo(iso: string): string {
+  const seconds = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
+  if (seconds < 60) return 'just now';
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 30) return `${days} d ago`;
+  return formatDate(iso);
+}
+
+export const short = (hash: string) => hash.slice(0, 8);

@@ -1,6 +1,10 @@
 node_modules/
 dist/
 coverage/
+
+# Desktop app build output and installers
+packages/desktop/out/
+packages/desktop/release/
 *.tsbuildinfo
 *.log
 

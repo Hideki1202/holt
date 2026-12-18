@@ -5,7 +5,7 @@
   "description": "Holt: a local, task-driven version control system with a visual platform.",
   "license": "MIT",
   "engines": {
-    "node": ">=20.12"
+    "node": ">=20.19"
   },
   "workspaces": [
     "packages/*"
@@ -17,7 +17,8 @@
     "test:watch": "vitest",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "check": "npm run lint && npm run build && npm test"
+    "check": "npm run lint && npm run build && npm run typecheck -w @holt/desktop && npm test",
+    "desktop": "npm run dev -w @holt/desktop"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

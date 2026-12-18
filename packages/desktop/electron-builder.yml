@@ -1,0 +1,44 @@
+# Installers for the Holt desktop app. Build with: npm run dist -w @holt/desktop
+appId: dev.holt.desktop
+productName: Holt
+copyright: Copyright © 2026 Hideki1202
+directories:
+  output: release
+  buildResources: resources
+# Everything the app needs is bundled by electron-vite into out/.
+files:
+  - out/**
+  - package.json
+asar: true
+icon: resources/icon.png
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: Holt
+
+mac:
+  category: public.app-category.developer-tools
+  target:
+    - target: dmg
+      arch: [x64, arm64]
+  # Unsigned until a Developer ID is set up (see tasks.md, milestone 11).
+  identity: null
+
+linux:
+  executableName: holt-desktop
+  category: Development
+  maintainer: Holt contributors
+  synopsis: Local, task-driven version control
+  target:
+    - AppImage
+    - deb
+
+publish: null
