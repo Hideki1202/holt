@@ -1,0 +1,26 @@
+{
+  "name": "@holt/core",
+  "version": "0.1.0",
+  "description": "Holt's core engine: content-addressed storage, saves, branches, tasks and releases.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "ignore": "^7.0.18"
+  }
+}

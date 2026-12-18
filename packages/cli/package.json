@@ -1,0 +1,20 @@
+{
+  "name": "@holt/cli",
+  "version": "0.1.0",
+  "description": "Command-line interface for Holt (holt / ht).",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "holt": "./dist/index.js",
+    "ht": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "@holt/core": "^0.1.0"
+  }
+}

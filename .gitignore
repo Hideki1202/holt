@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Holt's own data when dogfooding Holt on this repository
+.holt/
