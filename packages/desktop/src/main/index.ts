@@ -47,6 +47,8 @@ function createWindow(): BrowserWindow {
     title: 'Holt',
     backgroundColor: '#0d1117',
     autoHideMenuBar: true,
+    // Packaged builds take the icon from the executable; in development, use the source PNG.
+    ...(app.isPackaged ? {} : { icon: join(__dirname, '../../resources/icon.png') }),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,

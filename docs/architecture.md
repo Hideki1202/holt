@@ -63,7 +63,7 @@ src/
   preload/     exposes `window.holt` (invoke, pickFolder, watch, events) via contextBridge
   shared/      the bridge's type and channel names
   renderer/    React app: Dashboard, Board, Timeline, Releases, Changes, Settings
-resources/     icon (SVG source + rendered PNGs)
+resources/     icon.png (1024 px, transparent; electron-builder derives .ico/.icns from it)
 electron-builder.yml
 ```
 

@@ -1110,6 +1110,16 @@ button:focus-visible {
 }
 
 .logo {
-  color: var(--accent);
+  display: inline-block;
   flex-shrink: 0;
+}
+.logo img {
+  display: block;
+}
+.logo .logo-light,
+[data-theme="light"] .logo .logo-dark {
+  display: none;
+}
+[data-theme="light"] .logo .logo-light {
+  display: block;
 }

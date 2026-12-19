@@ -1,6 +1,13 @@
-# Holt
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/holt-logo.png">
+    <img src="docs/assets/holt-logo-tile.png" alt="Holt: an otter curled into a spiral" width="160">
+  </picture>
+</p>
 
-> 🦦 Your code's den.
+<h1 align="center">Holt</h1>
+
+<p align="center"><em>Your code's den.</em></p>
 
 **Holt** (an otter's den) is a local version control system for one person, built from scratch.
 Branches are tied to **tasks**, and finished tasks become **releases** with readable changelogs.

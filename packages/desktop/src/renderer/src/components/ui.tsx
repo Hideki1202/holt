@@ -1,20 +1,19 @@
 import type { TaskType } from '@holt/core';
 import { type ReactNode, useEffect } from 'react';
+import logoUrl from '../assets/logo.png';
+import logoTileUrl from '../assets/logo-tile.png';
 import { useToasts } from '../state';
 
-/** The otter curled into a spiral. */
-export function Logo({ size = 28 }: { size?: number }) {
+/**
+ * The otter curled into a spiral. The light theme shows it on a slate tile,
+ * because its white body would vanish on a light background.
+ */
+export function Logo({ size = 32 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className="logo">
-      <path
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        d="M16 16a2 2 0 1 1 2 2a5 5 0 0 1-5-5a8 8 0 0 1 8-8a11 11 0 0 1 11 11"
-      />
-      <circle cx="25" cy="9" r="1.4" fill="currentColor" />
-    </svg>
+    <span className="logo" style={{ width: size, height: size }} aria-hidden="true">
+      <img className="logo-dark" src={logoUrl} alt="" width={size} height={size} />
+      <img className="logo-light" src={logoTileUrl} alt="" width={size} height={size} />
+    </span>
   );
 }
 
