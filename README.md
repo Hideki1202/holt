@@ -52,9 +52,23 @@ holt ui                             # open the desktop app on this project
 ## Desktop app
 
 `holt ui` opens the Holt desktop app (Electron), on the current project when run inside one. It
-lists every registered project and, for each one, shows a **task board** (create, start, switch
-and finish tasks), the **timeline** of saves and merges, **releases** with "copy Markdown", and a
-**diff viewer** with syntax highlighting. It refreshes by itself when you use the CLI next to it.
+starts on your **profile**: a portfolio with your picture, bio and every project as a card with its
+cover image, description and tags, drawn with Liquid Glass surfaces. Each project has a **task
+board** (create, start, switch and finish tasks), the **timeline** of saves and merges,
+**releases** with "copy Markdown", and a **diff viewer** with syntax highlighting. It refreshes by
+itself when you use the CLI next to it.
+
+Fill in the portfolio from the app ("Edit profile", the ✎ on each card) or from the terminal:
+
+```sh
+holt config profile -n "Your Name" -b "What you build" -a me.png -l https://your.site
+holt config project -t "Holt site" -d "Landing page and docs" -i cover.png \
+  -l https://github.com/you/site --tags "web, typescript"
+```
+
+Images can be PNG, JPEG, WebP or GIF files (copied into `.holt/media/` or `~/.holt/media/`, up
+to 10 MB) or `http(s)` URLs. `holt config ui.backdrop neutral` switches the colorful wash behind
+the glass to the neutral one.
 
 - `holt ui --browser` serves the same interface in your browser instead.
 - `npm run desktop` runs the app in development mode with hot reload.
@@ -67,23 +81,25 @@ time.
 
 ## Commands
 
-| Command                                      | What it does                                              |
-| -------------------------------------------- | --------------------------------------------------------- |
-| `holt init [name]`                           | Start a project in the current folder and register it     |
-| `holt status`                                | Branch, active task and unsaved changes                   |
-| `holt save "message"`                        | Snapshot your changes on the current branch               |
-| `holt undo`                                  | Undo the last save; your files stay as they are           |
-| `holt log [-n N] [--branch B]`               | Saves of a branch, newest first                           |
-| `holt diff [save] [--task id] [--stat]`      | Line changes: unsaved, of a save, or of a whole task      |
-| `holt task new "Title" [--type T] [--todo]`  | Create a task (`feat`, `fix`, `chore`, `refactor`, `doc`) |
-| `holt task list`                             | Tasks grouped by to do, doing and done                    |
-| `holt task switch <id\|main> [--force]`      | Move to a task's branch, or back to `main`                |
-| `holt task done [id]`                        | Merge the task into `main` and mark it done               |
-| `holt task sync [--abort]`                   | Bring `main` into the current task, to resolve conflicts  |
-| `holt release <major\|minor\|patch\|vX.Y.Z>` | Cut a release with a changelog                            |
-| `holt release list` / `show <version>`       | List releases, or print one changelog                     |
-| `holt ui [--browser] [--port N] [--no-open]` | Open the desktop app, or the same interface in a browser  |
-| `holt config [key] [value]`                  | Read or change `user.name`, `ui.port`, `ui.theme`         |
+| Command                                      | What it does                                                |
+| -------------------------------------------- | ----------------------------------------------------------- |
+| `holt init [name]`                           | Start a project in the current folder and register it       |
+| `holt status`                                | Branch, active task and unsaved changes                     |
+| `holt save "message"`                        | Snapshot your changes on the current branch                 |
+| `holt undo`                                  | Undo the last save; your files stay as they are             |
+| `holt log [-n N] [--branch B]`               | Saves of a branch, newest first                             |
+| `holt diff [save] [--task id] [--stat]`      | Line changes: unsaved, of a save, or of a whole task        |
+| `holt task new "Title" [--type T] [--todo]`  | Create a task (`feat`, `fix`, `chore`, `refactor`, `doc`)   |
+| `holt task list`                             | Tasks grouped by to do, doing and done                      |
+| `holt task switch <id\|main> [--force]`      | Move to a task's branch, or back to `main`                  |
+| `holt task done [id]`                        | Merge the task into `main` and mark it done                 |
+| `holt task sync [--abort]`                   | Bring `main` into the current task, to resolve conflicts    |
+| `holt release <major\|minor\|patch\|vX.Y.Z>` | Cut a release with a changelog                              |
+| `holt release list` / `show <version>`       | List releases, or print one changelog                       |
+| `holt ui [--browser] [--port N] [--no-open]` | Open the desktop app, or the same interface in a browser    |
+| `holt config [key] [value]`                  | Read or change settings (`user.*`, `ui.*`)                  |
+| `holt config project [-t -d -i -l --tags]`   | Title, description, cover image, link and tags of a project |
+| `holt config profile [-n -b -a -l]`          | Your name, bio, picture and link on the portfolio           |
 
 `ht` is a short alias for `holt`. Add `--help` to any command for details.
 
@@ -118,4 +134,8 @@ tasks.md              roadmap
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE), except the Liquid Glass material by Heitor Minuzzo in
+`packages/desktop/src/renderer/src/vendor/liquid-glass/`, which is
+[AGPL-3.0-only](packages/desktop/src/renderer/src/vendor/liquid-glass/LICENSE). The desktop app
+bundles it, so **the distributed desktop app is AGPL-3.0**; the core, CLI, server and actions
+packages stay MIT.

@@ -108,6 +108,16 @@ function registerIpc(watcher: ChangeWatcher): void {
     return result.canceled ? null : (result.filePaths[0] ?? null);
   });
 
+  ipcMain.handle(CHANNELS.pickImage, async (event) => {
+    if (!trusted(event) || !mainWindow) return null;
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: 'Choose an image',
+      properties: ['openFile'],
+      filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }],
+    });
+    return result.canceled ? null : (result.filePaths[0] ?? null);
+  });
+
   ipcMain.handle(CHANNELS.watch, async (event, projectId: unknown) => {
     if (!trusted(event)) return;
     if (typeof projectId !== 'string') {
@@ -133,7 +143,7 @@ function smokeTest(window: BrowserWindow, target: string): void {
       const image = await window.webContents.capturePage();
       writeFileSync(target, image.toPNG());
       app.quit();
-    }, 2500);
+    }, 4000);
   });
 }
 

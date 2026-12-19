@@ -4,11 +4,11 @@ import { useEffect, useState } from 'react';
 import { bridge, call } from './api';
 import { Logo, Toasts } from './components/ui';
 import { useMutation, useQuery, useToasts } from './state';
-import { Dashboard } from './views/Dashboard';
+import { Profile } from './views/Profile';
 import { ProjectView } from './views/ProjectView';
 import { Settings } from './views/Settings';
 
-export type Route = { page: 'dashboard' } | { page: 'settings' } | { page: 'project'; id: string };
+export type Route = { page: 'profile' } | { page: 'settings' } | { page: 'project'; id: string };
 
 function applyTheme(theme: Theme | undefined) {
   const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
@@ -17,7 +17,7 @@ function applyTheme(theme: Theme | undefined) {
 }
 
 export function App() {
-  const [route, setRoute] = useState<Route>({ page: 'dashboard' });
+  const [route, setRoute] = useState<Route>({ page: 'profile' });
   const projects = useQuery('listProjects', {});
   const config = useQuery('getConfig', {});
   const { run } = useMutation();
@@ -54,8 +54,8 @@ export function App() {
         <button
           type="button"
           className="brand"
-          onClick={() => setRoute({ page: 'dashboard' })}
-          title="All projects"
+          onClick={() => setRoute({ page: 'profile' })}
+          title="Your profile"
         >
           <Logo />
           <span>Holt</span>
@@ -63,10 +63,10 @@ export function App() {
         <nav>
           <button
             type="button"
-            className={`nav-item${route.page === 'dashboard' ? ' active' : ''}`}
-            onClick={() => setRoute({ page: 'dashboard' })}
+            className={`nav-item${route.page === 'profile' ? ' active' : ''}`}
+            onClick={() => setRoute({ page: 'profile' })}
           >
-            All projects
+            Profile
           </button>
           <div className="nav-heading">Projects</div>
           {list.map((project) => (
@@ -99,9 +99,10 @@ export function App() {
       </aside>
 
       <main className="content">
-        {route.page === 'dashboard' && (
-          <Dashboard
-            query={projects}
+        {route.page === 'profile' && (
+          <Profile
+            projects={projects}
+            config={config}
             onOpen={(id) => setRoute({ page: 'project', id })}
             onAdd={addProject}
           />
@@ -111,7 +112,7 @@ export function App() {
           <ProjectView
             key={route.id}
             projectId={route.id}
-            onClosed={() => setRoute({ page: 'dashboard' })}
+            onClosed={() => setRoute({ page: 'profile' })}
           />
         )}
       </main>

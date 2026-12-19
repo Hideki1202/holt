@@ -5,7 +5,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/dist", "!**/node_modules", "!**/coverage", "!**/out", "!**/release"]
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/node_modules",
+      "!**/coverage",
+      "!**/out",
+      "!**/release",
+      "!**/vendor"
+    ]
   },
   "formatter": {
     "enabled": true,

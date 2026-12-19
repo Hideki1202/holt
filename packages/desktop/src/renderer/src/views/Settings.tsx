@@ -54,6 +54,19 @@ export function Settings({ query }: { query: Query<GlobalConfig> }) {
               <option value="system">Follow the system</option>
             </select>
           </label>
+          <label className="field">
+            <span>Behind the glass</span>
+            <small className="muted">The wash under the profile's glass surfaces.</small>
+            <select
+              value={config.ui.backdrop}
+              onChange={(event) =>
+                run(() => call('setConfig', { key: 'ui.backdrop', value: event.target.value }))
+              }
+            >
+              <option value="color">Colorful</option>
+              <option value="neutral">Neutral</option>
+            </select>
+          </label>
           <div className="field">
             <span>Browser fallback port</span>
             <small className="muted">

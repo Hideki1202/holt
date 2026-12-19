@@ -14,6 +14,7 @@ import type {
   Task,
   TaskType,
   UndoResult,
+  UserProfile,
 } from '@holt/core';
 
 /**
@@ -32,6 +33,16 @@ export interface ProjectListItem extends RegisteredProject {
   available: boolean;
   summary?: ProjectSummary;
   error?: string;
+}
+
+/** An image ready for an `<img src>`: a stored file as a data URL, or a web address. */
+export type ImagePayload = { kind: 'data'; src: string } | { kind: 'url'; src: string };
+
+export interface ProjectDetailsInput extends ProjectRef {
+  name?: string;
+  description?: string;
+  link?: string;
+  tags?: string[];
 }
 
 export interface HoltActions {
@@ -59,6 +70,16 @@ export interface HoltActions {
   listReleases(input: ProjectRef): Promise<Release[]>;
   createRelease(input: ProjectRef & { spec: string }): Promise<Release>;
   getConfig(input?: Record<string, never>): Promise<GlobalConfig>;
+  getProfile(input?: Record<string, never>): Promise<UserProfile>;
+  updateProfile(input: { name?: string; bio?: string; link?: string }): Promise<UserProfile>;
+  /** `path`: a local image file (copied into Holt) or an `http(s)` URL. */
+  setAvatar(input: { path: string }): Promise<UserProfile>;
+  clearAvatar(input?: Record<string, never>): Promise<UserProfile>;
+  updateProject(input: ProjectDetailsInput): Promise<ProjectSummary>;
+  setProjectImage(input: ProjectRef & { path: string }): Promise<ProjectSummary>;
+  clearProjectImage(input: ProjectRef): Promise<ProjectSummary>;
+  /** A project's cover (`projectId`) or, without it, the profile avatar. `null` when unset. */
+  getImage(input: { projectId?: string }): Promise<ImagePayload | null>;
   setConfig(input: { key: string; value: string }): Promise<GlobalConfig>;
 }
 

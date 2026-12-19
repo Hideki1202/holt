@@ -32,6 +32,14 @@ export {
   type EditType,
   splitLines,
 } from './line-diff.js';
+export {
+  type ImageData,
+  type ImageRef,
+  importImage,
+  MAX_IMAGE_BYTES,
+  normalizeTags,
+  parseWebUrl,
+} from './media.js';
 export { conflictFile, type FileMergeResult, isBinary, mergeFileMaps } from './merge.js';
 export {
   type DecodedObject,
@@ -66,6 +74,7 @@ export {
   type InitResult,
   type LogEntry,
   type NewTaskOptions,
+  type ProjectDetailsUpdate,
   type ProjectSummary,
   type RepoConfig,
   Repository,
@@ -79,6 +88,8 @@ export {
 } from './repository.js';
 export { parseSave, readSave, type Save, serializeSave, writeSave } from './snapshot.js';
 export {
+  BACKDROPS,
+  type Backdrop,
   CONFIG_KEYS,
   type ConfigKey,
   defaultGlobalConfig,
@@ -86,11 +97,13 @@ export {
   GlobalStore,
   getConfigValue,
   isConfigKey,
+  type ProfileUpdate,
   type RegisteredProject,
   type Registry,
   resolveHoltHome,
   THEMES,
   type Theme,
+  type UserProfile,
 } from './storage/global-store.js';
 export { assertValidBranchName, isValidBranchName } from './storage/refs.js';
 export type { Release, ReleaseFile } from './storage/release-store.js';

@@ -3,6 +3,8 @@ import {
   findRepositoryRoot,
   type HoltContext,
   HoltError,
+  type ImageData,
+  type ImageRef,
   isHoltError,
   Repository,
   TASK_TYPES,
@@ -12,6 +14,7 @@ import type {
   ActionName,
   ActionResult,
   HoltActions,
+  ImagePayload,
   ProjectListItem,
   SerializedError,
 } from './contract.js';
@@ -41,6 +44,14 @@ export const ACTION_NAMES = [
   'createRelease',
   'getConfig',
   'setConfig',
+  'getProfile',
+  'updateProfile',
+  'setAvatar',
+  'clearAvatar',
+  'updateProject',
+  'setProjectImage',
+  'clearProjectImage',
+  'getImage',
 ] as const satisfies readonly ActionName[];
 
 export function isActionName(value: unknown): value is ActionName {
@@ -76,6 +87,30 @@ function optionalText(input: Input, key: string): string | undefined {
 
 function flag(input: Input, key: string): boolean {
   return input[key] === true;
+}
+
+/** Copies the string fields given (absent ones stay undefined, `''` clears). */
+function optionalFields<K extends string>(input: Input, keys: readonly K[]) {
+  const result: Partial<Record<K, string>> = {};
+  for (const key of keys) {
+    const value = input[key];
+    if (value === undefined || value === null) continue;
+    if (typeof value !== 'string')
+      throw new HoltError('INVALID_ARGUMENT', `"${key}" must be text.`);
+    result[key] = value;
+  }
+  return result;
+}
+
+function imagePayload(
+  ref: ImageRef | undefined | null,
+  data: ImageData | null,
+): ImagePayload | null {
+  if (!ref) return null;
+  if (ref.kind === 'url') return { kind: 'url', src: ref.url };
+  return data
+    ? { kind: 'data', src: `data:${data.mime};base64,${data.data.toString('base64')}` }
+    : null;
 }
 
 /** Builds the actions against one context (global directory and clock). */
@@ -205,6 +240,57 @@ export function createActions(context: HoltContext): HoltActions {
     async setConfig(raw) {
       const input = record(raw);
       return context.global.setConfigValue(text(input, 'key'), String(input.value ?? ''));
+    },
+
+    getProfile: async () => (await context.global.readConfig()).user,
+
+    async updateProfile(raw) {
+      const fields = optionalFields(record(raw), ['name', 'bio', 'link'] as const);
+      return (await context.global.updateProfile(fields)).user;
+    },
+
+    async setAvatar(raw) {
+      return (await context.global.setAvatar(text(record(raw), 'path'), process.cwd())).user;
+    },
+
+    clearAvatar: async () => (await context.global.clearAvatar()).user,
+
+    async updateProject(raw) {
+      const input = record(raw);
+      const repository = await open(input);
+      const fields = optionalFields(input, ['name', 'description', 'link'] as const);
+      const tags = input.tags;
+      if (
+        tags !== undefined &&
+        (!Array.isArray(tags) || !tags.every((tag) => typeof tag === 'string'))
+      ) {
+        throw new HoltError('INVALID_ARGUMENT', '"tags" must be a list of text.');
+      }
+      await repository.updateDetails({ ...fields, ...(tags ? { tags: tags as string[] } : {}) });
+      return repository.summary();
+    },
+
+    async setProjectImage(raw) {
+      const input = record(raw);
+      const repository = await open(input);
+      await repository.setImage(text(input, 'path'), process.cwd());
+      return repository.summary();
+    },
+
+    async clearProjectImage(raw) {
+      const repository = await open(record(raw));
+      await repository.clearImage();
+      return repository.summary();
+    },
+
+    async getImage(raw) {
+      const projectId = optionalText(record(raw), 'projectId');
+      if (projectId) {
+        const repository = await Repository.openProject(projectId, context);
+        return imagePayload(repository.config.image, await repository.readImage());
+      }
+      const { avatar } = (await context.global.readConfig()).user;
+      return imagePayload(avatar, await context.global.readAvatar());
     },
   };
 }

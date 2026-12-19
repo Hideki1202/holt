@@ -1,10 +1,12 @@
-import type { StatusResult } from '@holt/core';
+import type { ProjectSummary, StatusResult } from '@holt/core';
 import { useState } from 'react';
 import { call } from '../api';
 import { Badge, Button, ErrorBox } from '../components/ui';
+import { useImageSrc } from '../images';
 import { useMutation, useQuery } from '../state';
 import { Board } from './Board';
 import { Changes, type DiffSource } from './Changes';
+import { EditProjectDialog } from './EditDialogs';
 import { Releases } from './Releases';
 import { Timeline } from './Timeline';
 
@@ -21,6 +23,7 @@ export function ProjectView({ projectId, onClosed }: { projectId: string; onClos
   const project = useQuery('getProject', { projectId });
   const status = useQuery('getStatus', { projectId });
   const [tab, setTab] = useState<Tab>('board');
+  const [editing, setEditing] = useState(false);
   const [source, setSource] = useState<DiffSource>({ kind: 'unsaved' });
   const { run } = useMutation();
 
@@ -51,11 +54,20 @@ export function ProjectView({ projectId, onClosed }: { projectId: string; onClos
   return (
     <div className="page project">
       <header className="project-header">
-        <div className="title">
-          <h1>{summary?.name ?? ' '}</h1>
-          <div className="path">{summary?.root}</div>
+        <div className="project-heading">
+          {summary && <ProjectCover summary={summary} />}
+          <div className="title">
+            <h1>{summary?.name ?? ' '}</h1>
+            {summary?.description && <p className="project-description">{summary.description}</p>}
+            <div className="path">{summary?.root}</div>
+          </div>
         </div>
         <div className="chips">
+          {summary && (
+            <Button small kind="ghost" onClick={() => setEditing(true)}>
+              Edit details
+            </Button>
+          )}
           {summary && <Badge tone="branch">⎇ {summary.branch}</Badge>}
           {summary?.activeTask && (
             <Badge tone="accent">
@@ -89,6 +101,10 @@ export function ProjectView({ projectId, onClosed }: { projectId: string; onClos
           </button>
         ))}
       </nav>
+
+      {editing && summary && (
+        <EditProjectDialog project={summary} onClose={() => setEditing(false)} />
+      )}
 
       <section className="tab-panel">
         {tab === 'board' && (
@@ -183,4 +199,10 @@ function StatusBar({
       </div>
     </>
   );
+}
+
+function ProjectCover({ summary }: { summary: { id: string; image: ProjectSummary['image'] } }) {
+  const src = useImageSrc(summary.image, summary.id);
+  if (!src) return null;
+  return <img className="project-cover" src={src} alt="" />;
 }

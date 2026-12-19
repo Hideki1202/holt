@@ -7,6 +7,8 @@ export interface HoltBridge {
   invoke(name: string, input?: unknown): Promise<unknown>;
   /** Native folder picker; `null` when cancelled. */
   pickFolder(): Promise<string | null>;
+  /** Native image picker (PNG, JPEG, WebP, GIF); `null` when cancelled. */
+  pickImage(): Promise<string | null>;
   /** Watches one project folder (or none) for changes made outside the app. */
   watch(projectId: string | null): Promise<void>;
   /** The project requested on the command line (`holt ui` inside a project), once. */
@@ -21,6 +23,7 @@ export interface HoltBridge {
 export const CHANNELS = {
   invoke: 'holt:invoke',
   pickFolder: 'holt:pick-folder',
+  pickImage: 'holt:pick-image',
   watch: 'holt:watch',
   initialProject: 'holt:initial-project',
   changed: 'holt:changed',

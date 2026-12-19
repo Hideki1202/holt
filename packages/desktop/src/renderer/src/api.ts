@@ -56,6 +56,9 @@ function browserBridge(): HoltBridge {
     async pickFolder() {
       return window.prompt('Full path of the project folder:')?.trim() || null;
     },
+    async pickImage() {
+      return window.prompt('Full path of the image file:')?.trim() || null;
+    },
     async watch() {},
     async initialProject() {
       return null;

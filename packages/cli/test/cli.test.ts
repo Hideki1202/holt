@@ -138,3 +138,63 @@ describe('a full task cycle', () => {
     expect(await ok('task', 'sync')).toContain('a.txt');
   });
 });
+
+describe('portfolio details', () => {
+  const PNG = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64',
+  );
+
+  it('holt config project sets and shows title, description, image, link and tags', async () => {
+    await holt('init', 'Demo');
+    await writeFile(join(root, 'cover.png'), PNG);
+    const set = await holt(
+      'config',
+      'project',
+      '-t',
+      'Holt site',
+      '-d',
+      'My portfolio',
+      '-i',
+      'cover.png',
+      '-l',
+      'https://example.com',
+      '--tags',
+      'web, cli',
+    );
+    expect(set.stderr).toBe('');
+    expect(set.stdout).toContain('Project details saved.');
+    expect(set.stdout).toMatch(/title\s+Holt site/);
+    expect(set.stdout).toMatch(/tags\s+web, cli/);
+    expect(set.stdout).toMatch(/image\s+media\/cover-[0-9a-f]{16}\.png/);
+
+    const removed = await holt('config', 'project', '--no-image');
+    expect(removed.stdout).toMatch(/image\s+—/);
+  });
+
+  it('holt config profile sets the name, bio and avatar', async () => {
+    await writeFile(join(root, 'me.png'), PNG);
+    const result = await holt(
+      'config',
+      'profile',
+      '-n',
+      'Hideki',
+      '-b',
+      'I build tools',
+      '-a',
+      'me.png',
+    );
+    expect(result.stderr).toBe('');
+    expect(result.stdout).toMatch(/name\s+Hideki/);
+    expect(result.stdout).toMatch(/avatar\s+media\/avatar-/);
+    expect((await holt('config', 'user.name')).stdout).toBe('Hideki\n');
+  });
+
+  it('rejects an image that is not one', async () => {
+    await holt('init');
+    await writeFile(join(root, 'fake.png'), 'nope');
+    const result = await holt('config', 'project', '-i', 'fake.png');
+    expect(result.code).toBe(EXIT_ERROR);
+    expect(result.stderr).toContain('not a valid png image');
+  });
+});

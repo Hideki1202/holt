@@ -15,6 +15,17 @@ import { HoltError } from './errors.js';
 import { buildFileDiffs, type FileDiff } from './file-diff.js';
 import { isAncestor, mergeBase } from './history.js';
 import { loadIgnoreMatcher } from './ignore.js';
+import {
+  type ImageData,
+  type ImageRef,
+  importImage,
+  normalizeTags,
+  normalizeText,
+  parseImageRef,
+  parseWebUrl,
+  readImageFile,
+  removeOtherCopies,
+} from './media.js';
 import { conflictFile, isBinary, mergeFileMaps } from './merge.js';
 import { type Hash, isHash } from './objects/format.js';
 import { FsObjectStore, type ObjectStore } from './objects/object-store.js';
@@ -57,6 +68,19 @@ export interface RepoConfig {
   name: string;
   defaultBranch: string;
   createdAt: string;
+  /** Portfolio details, all optional. */
+  description?: string;
+  link?: string;
+  tags?: string[];
+  image?: ImageRef;
+}
+
+/** Fields `updateDetails` can change; an empty description or link clears it. */
+export interface ProjectDetailsUpdate {
+  name?: string;
+  description?: string;
+  link?: string;
+  tags?: string | readonly string[];
 }
 
 export interface InitOptions {
@@ -166,7 +190,14 @@ export interface ProjectSummary {
   activeTask: Task | undefined;
   tasks: { todo: number; doing: number; done: number };
   latestRelease: string | null;
+  releases: number;
   lastSave: { hash: Hash; message: string; timestamp: string } | null;
+  createdAt: string;
+  description: string;
+  link: string;
+  tags: string[];
+  /** The cover image, if any. Read a stored file's bytes with `readImage()`. */
+  image: ImageRef | null;
 }
 
 const MAX_NAME_LENGTH = 100;
@@ -201,12 +232,22 @@ function parseRepoConfig(value: unknown, path: string): RepoConfig {
       { hint: 'Update Holt to work with it.' },
     );
   }
+  const image = parseImageRef(value.image);
+  const tags = Array.isArray(value.tags)
+    ? value.tags.filter((tag): tag is string => typeof tag === 'string')
+    : [];
   return {
     schemaVersion: value.schemaVersion,
     id: value.id,
     name: value.name,
     defaultBranch: value.defaultBranch,
     createdAt: value.createdAt,
+    ...(typeof value.description === 'string' && value.description
+      ? { description: value.description }
+      : {}),
+    ...(typeof value.link === 'string' && value.link ? { link: value.link } : {}),
+    ...(tags.length > 0 ? { tags } : {}),
+    ...(image ? { image } : {}),
   };
 }
 
@@ -240,15 +281,23 @@ export class Repository {
   readonly tasks: TaskStore;
   readonly releases: ReleaseStore;
 
+  private currentConfig: RepoConfig;
+
   private constructor(
     readonly layout: RepoLayout,
-    readonly config: RepoConfig,
+    config: RepoConfig,
     readonly context: HoltContext,
   ) {
+    this.currentConfig = config;
     this.objects = new FsObjectStore(layout.objectsDir);
     this.refs = new RefStore(layout);
     this.tasks = new TaskStore(layout.tasksPath);
     this.releases = new ReleaseStore(layout.releasesPath);
+  }
+
+  /** `.holt/config.json`, as last read or written by this instance. */
+  get config(): RepoConfig {
+    return this.currentConfig;
   }
 
   get root(): string {
@@ -483,10 +532,76 @@ export class Repository {
       activeTask: tasks.find((task) => task.branch === head.branch && task.status !== 'done'),
       tasks: { todo: count('todo'), doing: count('doing'), done: count('done') },
       latestRelease: latestVersion(releases),
+      releases: releases.length,
       lastSave: last
         ? { hash: last.hash, message: last.save.message, timestamp: last.save.timestamp }
         : null,
+      createdAt: this.config.createdAt,
+      description: this.config.description ?? '',
+      link: this.config.link ?? '',
+      tags: this.config.tags ?? [],
+      image: this.config.image ?? null,
     };
+  }
+
+  // ── Portfolio details ─────────────────────────────────────────────────
+
+  /** Changes the title (name), description, link or tags given. */
+  async updateDetails(update: ProjectDetailsUpdate): Promise<RepoConfig> {
+    const next: RepoConfig = { ...this.config };
+    if (update.name !== undefined) next.name = normalizeName(update.name);
+    if (update.description !== undefined) {
+      const description = normalizeText(update.description, 'The description', 1000);
+      if (description) next.description = description;
+      else delete next.description;
+    }
+    if (update.link !== undefined) {
+      if (update.link.trim()) next.link = parseWebUrl(update.link, 'The link');
+      else delete next.link;
+    }
+    if (update.tags !== undefined) {
+      const tags = normalizeTags(update.tags);
+      if (tags.length > 0) next.tags = tags;
+      else delete next.tags;
+    }
+    await this.withLock(() => this.writeConfig(next));
+    await this.touch();
+    return this.config;
+  }
+
+  /**
+   * Sets the cover image from a local file (copied into `.holt/media/`,
+   * relative to `cwd`) or an `http(s)` URL.
+   */
+  async setImage(source: string, cwd: string = this.root): Promise<RepoConfig> {
+    await this.withLock(async () => {
+      const image = await importImage(source, { cwd, folder: this.layout.holtDir, name: 'cover' });
+      if (image.kind === 'url') {
+        await removeOtherCopies(join(this.layout.holtDir, 'media'), 'cover');
+      }
+      await this.writeConfig({ ...this.config, image });
+    });
+    await this.touch();
+    return this.config;
+  }
+
+  async clearImage(): Promise<RepoConfig> {
+    await this.withLock(async () => {
+      const { image: _removed, ...rest } = this.config;
+      await removeOtherCopies(join(this.layout.holtDir, 'media'), 'cover');
+      await this.writeConfig(rest);
+    });
+    return this.config;
+  }
+
+  /** The cover's bytes when it is a stored file; `null` for a URL or no cover. */
+  async readImage(): Promise<ImageData | null> {
+    return this.config.image ? readImageFile(this.layout.holtDir, this.config.image) : null;
+  }
+
+  private async writeConfig(config: RepoConfig): Promise<void> {
+    await writeJsonAtomic(this.layout.configPath, config);
+    this.currentConfig = config;
   }
 
   // ── Saving and undoing ────────────────────────────────────────────────

@@ -65,7 +65,7 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 const APP_CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: http:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 function tokensMatch(expected: string, header: string | undefined): boolean {
   const presented = header?.startsWith('Bearer ') ? header.slice(7) : '';

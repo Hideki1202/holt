@@ -3,7 +3,20 @@ import { homedir, userInfo } from 'node:os';
 import { join, resolve } from 'node:path';
 import { DEFAULT_UI_PORT, HOLT_HOME_ENV, SCHEMA_VERSION } from '../constants.js';
 import { HoltError } from '../errors.js';
+import {
+  type ImageData,
+  type ImageRef,
+  importImage,
+  normalizeText,
+  parseImageRef,
+  parseWebUrl,
+  readImageFile,
+  removeOtherCopies,
+} from '../media.js';
 import { isRecord, readJsonIfExists, writeJsonAtomic } from './fs-utils.js';
+
+const MAX_BIO = 280;
+
 import { withLock } from './lock.js';
 
 /** A project the user ran `holt init` in, as listed by the dashboard. */
@@ -25,7 +38,18 @@ export const THEMES = ['dark', 'light', 'system'] as const;
 export type Theme = (typeof THEMES)[number];
 
 /** Settings `holt config` can read and change. */
-export const CONFIG_KEYS = ['user.name', 'ui.port', 'ui.theme'] as const;
+export const BACKDROPS = ['neutral', 'color'] as const;
+/** What sits behind the app's glass surfaces: a neutral or a colorful wash. */
+export type Backdrop = (typeof BACKDROPS)[number];
+
+export const CONFIG_KEYS = [
+  'user.name',
+  'user.bio',
+  'user.link',
+  'ui.port',
+  'ui.theme',
+  'ui.backdrop',
+] as const;
 export type ConfigKey = (typeof CONFIG_KEYS)[number];
 
 export function isConfigKey(key: string): key is ConfigKey {
@@ -45,6 +69,12 @@ export function getConfigValue(config: GlobalConfig, key: string): string {
   switch (key) {
     case 'user.name':
       return config.user.name;
+    case 'user.bio':
+      return config.user.bio;
+    case 'user.link':
+      return config.user.link;
+    case 'ui.backdrop':
+      return config.ui.backdrop;
     case 'ui.port':
       return String(config.ui.port);
     case 'ui.theme':
@@ -58,8 +88,24 @@ function isPort(value: unknown): value is number {
 
 export interface GlobalConfig {
   schemaVersion: number;
-  user: { name: string };
-  ui: { port: number; theme: Theme };
+  user: UserProfile;
+  ui: { port: number; theme: Theme; backdrop: Backdrop };
+}
+
+/** The person behind the portfolio page. */
+export interface UserProfile {
+  name: string;
+  /** A short presentation; empty when unset. */
+  bio: string;
+  /** A personal site or profile; empty when unset. */
+  link: string;
+  avatar?: ImageRef;
+}
+
+export interface ProfileUpdate {
+  name?: string;
+  bio?: string;
+  link?: string;
 }
 
 /** Resolves the global directory: `$HOLT_HOME`, else `~/.holt`. */
@@ -79,8 +125,8 @@ function defaultUserName(): string {
 export function defaultGlobalConfig(): GlobalConfig {
   return {
     schemaVersion: SCHEMA_VERSION,
-    user: { name: defaultUserName() },
-    ui: { port: DEFAULT_UI_PORT, theme: 'dark' },
+    user: { name: defaultUserName(), bio: '', link: '' },
+    ui: { port: DEFAULT_UI_PORT, theme: 'dark', backdrop: 'color' },
   };
 }
 
@@ -175,12 +221,19 @@ export class GlobalStore {
     const user = isRecord(value.user) ? value.user : {};
     const ui = isRecord(value.ui) ? value.ui : {};
     const theme = ui.theme === 'light' || ui.theme === 'system' ? ui.theme : defaults.ui.theme;
+    const avatar = parseImageRef(user.avatar);
     return {
       schemaVersion: SCHEMA_VERSION,
-      user: { name: typeof user.name === 'string' && user.name ? user.name : defaults.user.name },
+      user: {
+        name: typeof user.name === 'string' && user.name ? user.name : defaults.user.name,
+        bio: typeof user.bio === 'string' ? user.bio : '',
+        link: typeof user.link === 'string' ? user.link : '',
+        ...(avatar ? { avatar } : {}),
+      },
       ui: {
         port: isPort(ui.port) ? ui.port : defaults.ui.port,
         theme,
+        backdrop: ui.backdrop === 'neutral' ? 'neutral' : defaults.ui.backdrop,
       },
     };
   }
@@ -203,6 +256,21 @@ export class GlobalStore {
             throw new HoltError('INVALID_ARGUMENT', 'user.name must be 1 to 100 characters.');
           }
           config.user.name = text;
+          break;
+        case 'user.bio':
+          config.user.bio = normalizeText(text, 'user.bio', MAX_BIO);
+          break;
+        case 'user.link':
+          config.user.link = text === '' ? '' : parseWebUrl(text, 'user.link');
+          break;
+        case 'ui.backdrop':
+          if (!BACKDROPS.includes(text as Backdrop)) {
+            throw new HoltError(
+              'INVALID_ARGUMENT',
+              `ui.backdrop must be one of: ${BACKDROPS.join(', ')}.`,
+            );
+          }
+          config.ui.backdrop = text as Backdrop;
           break;
         case 'ui.port': {
           const port = Number(text);
@@ -228,6 +296,54 @@ export class GlobalStore {
       await writeJsonAtomic(this.configPath, config);
       return config;
     });
+  }
+
+  /** Changes the profile fields given; an empty bio or link clears it. */
+  async updateProfile(update: ProfileUpdate): Promise<GlobalConfig> {
+    return this.mutate(async () => {
+      const config = await this.readConfig();
+      if (update.name !== undefined) {
+        const name = update.name.trim();
+        if (name === '' || name.length > 100) {
+          throw new HoltError('INVALID_ARGUMENT', 'The name must be 1 to 100 characters.');
+        }
+        config.user.name = name;
+      }
+      if (update.bio !== undefined) config.user.bio = normalizeText(update.bio, 'The bio', MAX_BIO);
+      if (update.link !== undefined) {
+        config.user.link = update.link.trim() === '' ? '' : parseWebUrl(update.link, 'The link');
+      }
+      await writeJsonAtomic(this.configPath, config);
+      return config;
+    });
+  }
+
+  /** Sets the avatar from a local image (copied into `~/.holt/media/`) or a URL. */
+  async setAvatar(source: string, cwd: string): Promise<GlobalConfig> {
+    return this.mutate(async () => {
+      const avatar = await importImage(source, { cwd, folder: this.home, name: 'avatar' });
+      const config = await this.readConfig();
+      config.user.avatar = avatar;
+      if (avatar.kind === 'url') await removeOtherCopies(join(this.home, 'media'), 'avatar');
+      await writeJsonAtomic(this.configPath, config);
+      return config;
+    });
+  }
+
+  async clearAvatar(): Promise<GlobalConfig> {
+    return this.mutate(async () => {
+      const config = await this.readConfig();
+      delete config.user.avatar;
+      await removeOtherCopies(join(this.home, 'media'), 'avatar');
+      await writeJsonAtomic(this.configPath, config);
+      return config;
+    });
+  }
+
+  /** The avatar's bytes when it is a stored file; `null` for a URL or no avatar. */
+  async readAvatar(): Promise<ImageData | null> {
+    const { avatar } = (await this.readConfig()).user;
+    return avatar ? readImageFile(this.home, avatar) : null;
   }
 
   /**

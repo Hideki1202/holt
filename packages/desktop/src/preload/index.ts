@@ -10,6 +10,7 @@ function subscribe<T>(channel: string, callback: (value: T) => void): () => void
 const bridge: HoltBridge = {
   invoke: (name, input) => ipcRenderer.invoke(CHANNELS.invoke, name, input),
   pickFolder: () => ipcRenderer.invoke(CHANNELS.pickFolder),
+  pickImage: () => ipcRenderer.invoke(CHANNELS.pickImage),
   watch: (projectId) => ipcRenderer.invoke(CHANNELS.watch, projectId),
   initialProject: () => ipcRenderer.invoke(CHANNELS.initialProject),
   onChanged: (callback) => subscribe(CHANNELS.changed, callback),

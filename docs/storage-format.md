@@ -37,12 +37,30 @@ currently 1) or `SAVE_SCHEMA_VERSION` (save objects, currently 2).
 ```json
 {
   "schemaVersion": 1,
-  "user": { "name": "hideki" },
-  "ui": { "port": 4747, "theme": "dark" }
+  "user": {
+    "name": "hideki",
+    "bio": "I build developer tools.",
+    "link": "https://example.com/",
+    "avatar": {
+      "kind": "file",
+      "file": "media/avatar-1f2e3d4c5b6a7980.png",
+      "mime": "image/png",
+      "hash": "<sha-256>"
+    }
+  },
+  "ui": { "port": 4747, "theme": "dark", "backdrop": "color" }
 }
 ```
 
-`theme` is `dark`, `light` or `system`.
+`theme` is `dark`, `light` or `system`; `backdrop` (behind the app's glass) is `color` or
+`neutral`. `bio` and `link` are empty strings when unset; `avatar` is optional.
+
+An **image reference** (`avatar` here, a project's `image` below) is either
+`{ "kind": "url", "url": "https://…" }` or a file Holt copied into the owner's `media/` folder
+(`~/.holt/media/` for the avatar, `.holt/media/` for a cover):
+`{ "kind": "file", "file": "media/<name>-<first 16 hex of sha-256>.<ext>", "mime", "hash" }`.
+Files are PNG, JPEG, WebP or GIF (checked by signature), at most 10 MB; replacing an image deletes
+the previous copy.
 
 ## Project directory
 
@@ -57,6 +75,7 @@ currently 1) or `SAVE_SCHEMA_VERSION` (save objects, currently 2).
     tasks.json
     releases.json
     MERGE_HEAD        hash of the main save being merged, only while `task sync` waits on conflicts
+    media/            the cover image, when one was set from a file
     holt.lock         present only while a process mutates the project
 ```
 
@@ -68,9 +87,16 @@ currently 1) or `SAVE_SCHEMA_VERSION` (save objects, currently 2).
   "id": "2f0c6f0e-…",
   "name": "My project",
   "defaultBranch": "main",
-  "createdAt": "2026-12-17T20:00:00.000Z"
+  "createdAt": "2026-12-17T20:00:00.000Z",
+  "description": "Landing page and docs",
+  "link": "https://github.com/you/site",
+  "tags": ["web", "typescript"],
+  "image": { "kind": "url", "url": "https://example.com/cover.png" }
 }
 ```
+
+`name` doubles as the project's title. `description` (≤ 1000 characters), `link` (`http(s)`),
+`tags` (≤ 10, each ≤ 30 characters) and `image` are optional and absent when unset.
 
 ### Branch names
 

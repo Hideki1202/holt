@@ -108,6 +108,15 @@ process calls `@holt/core` directly: no local port, no token.
 - [x] App icon (otter) in every required size
 - [x] Ship unsigned at first, with a README note about the SmartScreen / Gatekeeper warnings
 
+### 9.5 Portfolio
+
+- [x] The app opens on a profile page: picture, bio, link, stats and every project as a card
+- [x] Cover image, description, link and tags per project (stored in `.holt/config.json`)
+- [x] Images from local files (copied into `media/`, signature-checked) or `http(s)` URLs
+- [x] `holt config project -t -d -i -l --tags` and `holt config profile -n -b -a -l`
+- [x] Edit dialogs in the app, with a native image picker
+- [x] Liquid Glass surfaces (vendored, AGPL-3.0) with neutral and colorful backdrops
+
 ## 10. Performance
 
 - [ ] Stat cache (size + mtime → hash) so unchanged files are not re-read

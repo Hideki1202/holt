@@ -77,6 +77,15 @@ strict CSP, and only sees the bridge. The main process answers IPC only from the
 whitelists action names, blocks navigation, new windows and webviews, and grants no permission
 except writing to the clipboard. Links open in the system browser.
 
+**Liquid Glass.** The profile page's surfaces use the Liquid Glass material by Heitor Minuzzo,
+vendored unchanged in `src/renderer/src/vendor/liquid-glass/` (AGPL-3.0-only, so the distributed
+desktop app is AGPL-3.0; the other packages stay MIT). `components/glass.tsx` integrates it:
+`GlassStage` creates a scene whose presentational backdrop (covers, the otter, a neutral or
+colorful wash) is refracted by each `GlassSurface` registered in it, with the approved recipe
+(`strength 1`, `edgeProfile 'extended'`, `edgeWidth 1.2`, photo adaptation on). Real content
+stays sharp above the material; `GlassChip` is the translucent state layer for buttons on glass.
+Reduced transparency, higher contrast and forced colors fall back to solid surfaces.
+
 **Browser mode.** `holt ui --browser` serves the same built renderer from `@holt/server`. When
 `window.holt` is missing, the renderer talks HTTP to `/api/actions/:name` with the token from the
 URL, and polls for changes instead of watching files.
