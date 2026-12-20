@@ -1,8 +1,10 @@
 import type { TaskType } from '@holt/core';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import logoUrl from '../assets/logo.png';
 import logoTileUrl from '../assets/logo-tile.png';
 import { useToasts } from '../state';
+import { GlassStage, GlassSurface, Wallpaper } from './glass';
 
 /**
  * The otter curled into a spiral. The light theme shows it on a slate tile,
@@ -29,7 +31,8 @@ export function Button({
 } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button type="button" className={`button ${kind}${small ? ' small' : ''}`} {...props}>
-      {children}
+      <span className="button-label">{children}</span>
+      <span className="glass-rim" aria-hidden="true" />
     </button>
   );
 }
@@ -80,28 +83,55 @@ export function Modal({
   actions: ReactNode;
   onClose(): void;
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  return (
-    // Escape (above) is the keyboard way to close; clicking outside is the mouse way.
-    // biome-ignore lint/a11y/noStaticElementInteractions: backdrop click mirrors Escape
-    <div className="modal-backdrop" onMouseDown={onClose} role="presentation">
-      <div
-        className="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <h2>{title}</h2>
-        <div className="modal-body">{children}</div>
-        <div className="modal-actions">{actions}</div>
+  // Move focus into the dialog, and give it back to the opener on close.
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    const dialog = dialogRef.current;
+    const first =
+      dialog?.querySelector<HTMLElement>('input:not([type="hidden"]), textarea') ??
+      dialog?.querySelector<HTMLElement>('button, [tabindex]:not([tabindex="-1"])');
+    first?.focus();
+    return () => opener?.focus?.();
+  }, []);
+
+  // The sheet covers the page with the wallpaper, so the dialog's glass
+  // refracts exactly what is behind it.
+  // Rendered on <body>, above the whole app (the sidebar included).
+  return createPortal(
+    <GlassStage
+      className="modal-stage"
+      colorful={document.documentElement.dataset.holtBackdrop !== 'neutral'}
+      backdropKey="wallpaper"
+      backdrop={<Wallpaper />}
+    >
+      {/* Escape (above) is the keyboard way to close; clicking outside is the mouse way. */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: backdrop click mirrors Escape */}
+      <div className="modal-backdrop" onMouseDown={onClose} role="presentation">
+        <div
+          ref={dialogRef}
+          className="modal-frame"
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
+          onMouseDown={(event) => event.stopPropagation()}
+        >
+          <GlassSurface radius={24} className="modal" contentClassName="modal-content">
+            <h2>{title}</h2>
+            <div className="modal-body">{children}</div>
+            <div className="modal-actions">{actions}</div>
+          </GlassSurface>
+        </div>
       </div>
-    </div>
+    </GlassStage>,
+    document.body,
   );
 }
 

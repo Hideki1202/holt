@@ -569,7 +569,7 @@ button:focus-visible {
 
 .board {
   display: grid;
-  grid-template-columns: repeat(3, minmax(220px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   align-items: start;
 }
@@ -1128,7 +1128,7 @@ button:focus-visible {
 
 /* Base of the optical attenuation: the app's own surfaces (six-digit hex). */
 [data-liquid-glass][data-theme="dark"] {
-  --glass-neutral: #161b22;
+  --glass-neutral: #0d1117;
 }
 [data-liquid-glass][data-theme="light"] {
   --glass-neutral: #eef1f4;
@@ -1539,4 +1539,551 @@ textarea:focus {
 .modal {
   max-height: 90vh;
   overflow: auto;
+}
+
+/* ═══ The whole app on Liquid Glass ═══════════════════════════════════
+ * One wallpaper (the stage's wash + a quiet otter) sits behind everything;
+ * panels are glass surfaces above it; buttons, fields, task cards and
+ * selections are translucent state layers with their own rim.
+ */
+
+.app {
+  position: relative;
+  overflow: hidden;
+  grid-template-columns: 252px 1fr;
+}
+.wallpaper {
+  position: absolute;
+  inset: 0;
+}
+.wallpaper-otter {
+  position: absolute;
+  right: -6%;
+  bottom: -14%;
+  height: 78%;
+  opacity: 0.16;
+}
+[data-theme="light"] .wallpaper-otter {
+  opacity: 0.3;
+}
+.content {
+  position: relative;
+  z-index: 1;
+}
+
+/* Content of a glass surface is a block by default (zero specificity, so any layout class wins). */
+:where(.liquid-glass > .glass-content) {
+  display: block;
+}
+
+/* ── Sidebar ── */
+.sidebar.liquid-glass {
+  margin: 12px 0 12px 12px;
+  background: transparent;
+  border: 0;
+  z-index: 2;
+  min-height: 0;
+}
+.sidebar-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.sidebar .brand,
+.brand span {
+  color: var(--glass-text);
+}
+.nav-item {
+  position: relative;
+  color: inherit;
+  border-radius: 12px;
+}
+.nav-item > .glass-rim {
+  opacity: 0;
+  --glass-rim-shadow: var(--glass-selected-shadow);
+}
+.nav-item:hover {
+  background: color-mix(in srgb, var(--glass-silver) 10%, transparent);
+}
+.nav-item.active {
+  background: var(--glass-selected-fill);
+  color: inherit;
+  font-weight: 600;
+}
+.nav-item.active > .glass-rim {
+  opacity: 1;
+}
+.nav-heading,
+.nav-version,
+.nav-item.add {
+  color: var(--glass-muted);
+}
+.sidebar-footer {
+  border-top: 1px solid color-mix(in srgb, var(--glass-text) 12%, transparent);
+}
+
+/* ── Panels: glass, so no fill, border or shadow of their own ── */
+.project-header.liquid-glass,
+.status-bar.liquid-glass,
+.banner.liquid-glass,
+.column.liquid-glass,
+.panel.liquid-glass,
+.stats-panel.liquid-glass,
+.release-new.liquid-glass,
+.release.liquid-glass,
+.file-panel.liquid-glass,
+.diff.liquid-glass,
+.settings-panel.liquid-glass,
+.portfolio-card.liquid-glass,
+.modal.liquid-glass {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  overflow: visible;
+}
+.glass-raised {
+  z-index: 20;
+}
+
+.project-header.liquid-glass {
+  margin-bottom: 14px;
+}
+.project-header-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px 22px;
+}
+.status-bar.liquid-glass,
+.banner.liquid-glass {
+  margin-bottom: 14px;
+}
+.status-content,
+.banner-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 14px;
+}
+.status-bar:not(.clean) .link {
+  color: var(--yellow);
+  font-weight: 600;
+}
+.banner.warning .banner-content {
+  background: var(--yellow-soft);
+  border-radius: inherit;
+}
+
+.tabs.glass-switcher {
+  margin-bottom: 18px;
+}
+
+/* Board */
+.column-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  min-height: 220px;
+}
+.column.doing .column-header {
+  color: var(--accent);
+}
+.task-card {
+  position: relative;
+  background: var(--glass-selected-fill);
+  border: 0;
+  border-radius: 14px;
+}
+.task-card > .glass-rim {
+  --glass-rim-shadow: var(--glass-selected-shadow);
+}
+.task-card.current {
+  border: 0;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+.column.done .task-card {
+  opacity: 1;
+}
+.column.done .task-title {
+  color: var(--glass-muted);
+}
+.new-task {
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--glass-silver) 8%, transparent);
+}
+
+/* Timeline */
+.panel-content {
+  padding: 14px 18px;
+}
+.timeline {
+  border-left-color: color-mix(in srgb, var(--glass-text) 18%, transparent);
+}
+.timeline-dot {
+  background: var(--glass-neutral);
+}
+.timeline-body {
+  position: relative;
+  border-radius: 12px;
+}
+.timeline-body:hover {
+  background: var(--glass-selected-fill);
+  border-color: transparent;
+}
+
+/* Releases */
+.stats-panel.liquid-glass {
+  margin-bottom: 14px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 4px;
+}
+.stats .stat {
+  border: 0;
+  background: none;
+}
+.release-new.liquid-glass {
+  margin-bottom: 18px;
+}
+.release-new-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+}
+.release.liquid-glass {
+  margin-bottom: 14px;
+}
+.release-content {
+  padding: 18px 20px;
+}
+.release-header {
+  border-bottom-color: color-mix(in srgb, var(--glass-text) 12%, transparent);
+}
+
+/* Changes */
+.file-panel.liquid-glass {
+  position: sticky;
+  top: 0;
+}
+.file-list {
+  border: 0;
+  background: none;
+}
+.file-list button {
+  color: inherit;
+}
+.file-list button:hover {
+  background: color-mix(in srgb, var(--glass-silver) 10%, transparent);
+}
+.file-list button.active {
+  background: var(--glass-selected-fill);
+}
+.diff-content {
+  border-radius: inherit;
+  overflow: hidden;
+}
+.diff-file {
+  background: transparent;
+  border-bottom-color: color-mix(in srgb, var(--glass-text) 12%, transparent);
+}
+
+/* Settings */
+.settings {
+  padding: 22px;
+}
+
+/* Portfolio cards */
+.portfolio-card-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+}
+.portfolio-card:hover > .glass-rim::before {
+  background: var(--glass-field-focus-edge);
+}
+.card-meta {
+  color: var(--glass-muted);
+}
+
+/* ── Buttons: capsule state layers with their own rim ── */
+.button {
+  position: relative;
+  border: 0;
+  border-radius: 999px;
+  background: var(--glass-selected-fill);
+  color: inherit;
+}
+.button > .glass-rim {
+  --glass-rim-shadow: var(--glass-selected-shadow);
+}
+.button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--glass-silver) 24%, transparent);
+}
+.button.primary {
+  background: color-mix(in srgb, var(--accent) 88%, transparent);
+  color: var(--on-accent);
+}
+.button.primary:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+.button.danger {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.button.ghost {
+  background: transparent;
+  color: var(--glass-muted);
+}
+.button.ghost > .glass-rim {
+  opacity: 0;
+}
+.button.ghost:hover:not(:disabled) {
+  background: var(--glass-selected-fill);
+  color: inherit;
+}
+.button.ghost:hover:not(:disabled) > .glass-rim {
+  opacity: 1;
+}
+
+/* Keyboard focus on glass controls: a brighter rim and an underline, never a black box. */
+.button:focus-visible,
+.nav-item:focus-visible,
+.glass-switcher-item:focus-visible,
+.glass-select-trigger:focus-visible {
+  outline: none;
+}
+.button:focus-visible > .glass-rim::before,
+.nav-item:focus-visible > .glass-rim::before,
+.glass-select-trigger:focus-visible > .glass-rim::before {
+  background: var(--glass-field-focus-edge);
+}
+.nav-item:focus-visible > .glass-rim {
+  opacity: 1;
+}
+.button:focus-visible .button-label,
+.nav-item:focus-visible,
+.glass-switcher-item:focus-visible,
+.glass-select-trigger:focus-visible .glass-select-value {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ── Fields: translucent wells on the glass ── */
+.app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.app textarea,
+.modal-stage input,
+.modal-stage textarea {
+  background: var(--glass-selected-fill);
+  border: 0;
+  border-radius: 12px;
+  box-shadow: var(--glass-selected-shadow);
+  color: inherit;
+  padding: 7px 12px;
+}
+.app input::placeholder,
+.app textarea::placeholder,
+.modal-stage input::placeholder,
+.modal-stage textarea::placeholder {
+  color: var(--glass-muted);
+}
+.app input:focus,
+.app textarea:focus,
+.modal-stage input:focus,
+.modal-stage textarea:focus {
+  outline: none;
+  box-shadow:
+    var(--glass-selected-shadow),
+    0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+/* ── Switcher (tabs, segmented choices) ── */
+.glass-switcher {
+  display: inline-block;
+  vertical-align: middle;
+}
+.glass-switcher-list {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+}
+.glass-switcher-item {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  padding: 6px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.glass-switcher-item[data-active="true"] {
+  font-weight: 650;
+}
+.glass-switcher-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  border-radius: 999px;
+  background: var(--glass-selected-fill);
+  transition:
+    left 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.glass-switcher-indicator > .glass-rim {
+  --glass-rim-shadow: var(--glass-selected-shadow);
+}
+.tab-dot {
+  margin-left: 6px;
+}
+
+/* ── Select: glass trigger and glass listbox ── */
+.glass-select {
+  position: relative;
+  display: inline-block;
+}
+.glass-select-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 110px;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: var(--glass-selected-fill);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.glass-select-trigger > .glass-rim {
+  --glass-rim-shadow: var(--glass-selected-shadow);
+}
+.glass-select-trigger:disabled {
+  cursor: default;
+  color: var(--glass-muted);
+}
+.glass-select-chevron {
+  font-size: 11px;
+  color: var(--glass-muted);
+}
+.glass-select-popup.liquid-glass {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  min-width: max(100%, 180px);
+  z-index: 30;
+}
+.glass-select-popup.above {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.glass-select-list {
+  padding: 6px;
+  max-height: 280px;
+  overflow: auto;
+  outline: none;
+}
+.glass-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.glass-option > .glass-rim {
+  opacity: 0;
+  --glass-rim-shadow: var(--glass-selected-shadow);
+}
+.glass-option.active {
+  background: color-mix(in srgb, var(--glass-silver) 10%, transparent);
+}
+.glass-option[aria-selected="true"] {
+  background: var(--glass-selected-fill);
+  font-weight: 600;
+}
+.glass-option[aria-selected="true"] > .glass-rim {
+  opacity: 1;
+}
+.glass-select-list:focus-visible .glass-option.active {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.glass-option-check {
+  width: 14px;
+  color: var(--accent);
+}
+
+/* ── Dialogs: a wallpaper sheet over the page, and a glass dialog on it ── */
+.modal-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  animation: modal-in 0.18s ease-out;
+}
+.modal-stage .modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  z-index: 1;
+}
+.modal-frame {
+  width: min(560px, 92vw);
+}
+.modal.liquid-glass {
+  width: 100%;
+  max-height: 90vh;
+}
+.modal-content {
+  display: block;
+  max-height: 88vh;
+  overflow: auto;
+  padding: 22px 24px;
+}
+.image-preview {
+  background: color-mix(in srgb, var(--glass-silver) 10%, transparent);
+  border-color: color-mix(in srgb, var(--glass-text) 14%, transparent);
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-switcher-indicator {
+    transition: none;
+  }
+  .modal-stage {
+    animation: none;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

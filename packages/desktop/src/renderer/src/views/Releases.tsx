@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { call } from '../api';
+import { GlassSurface, GlassSwitcher } from '../components/glass';
 import { Button, Empty, ErrorBox, formatDate, Markdown, short } from '../components/ui';
 import { useMutation, useQuery, useToasts } from '../state';
+
+type Bump = 'patch' | 'minor' | 'major';
 
 export function Releases({ projectId }: { projectId: string }) {
   const releases = useQuery('listReleases', { projectId });
   const tasks = useQuery('listTasks', { projectId });
   const { run, busy } = useMutation();
   const { notify } = useToasts();
-  const [bump, setBump] = useState('minor');
+  const [bump, setBump] = useState<Bump>('minor');
 
   const list = [...(releases.data ?? [])].reverse();
   const released = new Set(list.flatMap((release) => release.taskIds));
@@ -28,7 +31,7 @@ export function Releases({ projectId }: { projectId: string }) {
 
   return (
     <div>
-      <div className="stats">
+      <GlassSurface radius={20} className="stats-panel" contentClassName="stats">
         <div className="stat">
           <span className="stat-value accent">{list[0]?.version ?? '—'}</span>
           <span className="muted">latest</span>
@@ -45,9 +48,9 @@ export function Releases({ projectId }: { projectId: string }) {
           <span className="stat-value">{pending.length}</span>
           <span className="muted">ready to release</span>
         </div>
-      </div>
+      </GlassSurface>
 
-      <div className="card release-new">
+      <GlassSurface radius={20} className="release-new" contentClassName="release-new-content">
         <div>
           <strong>New release</strong>
           <div className="muted small">
@@ -57,11 +60,17 @@ export function Releases({ projectId }: { projectId: string }) {
           </div>
         </div>
         <div className="row">
-          <select value={bump} onChange={(event) => setBump(event.target.value)}>
-            <option value="patch">patch</option>
-            <option value="minor">minor</option>
-            <option value="major">major</option>
-          </select>
+          <GlassSwitcher<Bump>
+            role="radiogroup"
+            label="Version bump"
+            value={bump}
+            onChange={setBump}
+            items={[
+              { value: 'patch', label: 'patch' },
+              { value: 'minor', label: 'minor' },
+              { value: 'major', label: 'major' },
+            ]}
+          />
           <Button
             kind="primary"
             disabled={busy || pending.length === 0}
@@ -74,12 +83,17 @@ export function Releases({ projectId }: { projectId: string }) {
             Release
           </Button>
         </div>
-      </div>
+      </GlassSurface>
 
       {releases.error && <ErrorBox error={releases.error} />}
       {list.length === 0 && !releases.loading && <Empty title="No releases yet" />}
       {list.map((release) => (
-        <article key={release.version} className="card release">
+        <GlassSurface
+          key={release.version}
+          radius={20}
+          className="release"
+          contentClassName="release-content"
+        >
           <header className="release-header">
             <div>
               <span className="release-version">{release.version}</span>
@@ -93,7 +107,7 @@ export function Releases({ projectId }: { projectId: string }) {
             </Button>
           </header>
           <Markdown text={release.changelog.split('\n').slice(1).join('\n')} />
-        </article>
+        </GlassSurface>
       ))}
     </div>
   );

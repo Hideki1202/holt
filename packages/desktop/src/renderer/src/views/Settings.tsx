@@ -1,6 +1,7 @@
-import type { GlobalConfig } from '@holt/core';
+import type { Backdrop, GlobalConfig, Theme } from '@holt/core';
 import { useEffect, useState } from 'react';
 import { call } from '../api';
+import { GlassSurface, GlassSwitcher } from '../components/glass';
 import { Button, ErrorBox } from '../components/ui';
 import { type Query, useMutation } from '../state';
 
@@ -22,7 +23,7 @@ export function Settings({ query }: { query: Query<GlobalConfig> }) {
       </header>
       {query.error && <ErrorBox error={query.error} />}
       {config && (
-        <div className="card settings">
+        <GlassSurface radius={22} className="settings-panel" contentClassName="settings">
           <label className="field">
             <span>Your name</span>
             <small className="muted">Written as the author of every save.</small>
@@ -41,32 +42,34 @@ export function Settings({ query }: { query: Query<GlobalConfig> }) {
               </Button>
             </div>
           </label>
-          <label className="field">
+          <div className="field">
             <span>Theme</span>
-            <select
+            <GlassSwitcher<Theme>
+              role="radiogroup"
+              label="Theme"
               value={config.ui.theme}
-              onChange={(event) =>
-                run(() => call('setConfig', { key: 'ui.theme', value: event.target.value }))
-              }
-            >
-              <option value="dark">Dark</option>
-              <option value="light">Light</option>
-              <option value="system">Follow the system</option>
-            </select>
-          </label>
-          <label className="field">
+              onChange={(value) => run(() => call('setConfig', { key: 'ui.theme', value }))}
+              items={[
+                { value: 'dark', label: 'Dark' },
+                { value: 'light', label: 'Light' },
+                { value: 'system', label: 'Follow the system' },
+              ]}
+            />
+          </div>
+          <div className="field">
             <span>Behind the glass</span>
-            <small className="muted">The wash under the profile's glass surfaces.</small>
-            <select
+            <small className="muted">The wash the app's glass surfaces refract.</small>
+            <GlassSwitcher<Backdrop>
+              role="radiogroup"
+              label="Behind the glass"
               value={config.ui.backdrop}
-              onChange={(event) =>
-                run(() => call('setConfig', { key: 'ui.backdrop', value: event.target.value }))
-              }
-            >
-              <option value="color">Colorful</option>
-              <option value="neutral">Neutral</option>
-            </select>
-          </label>
+              onChange={(value) => run(() => call('setConfig', { key: 'ui.backdrop', value }))}
+              items={[
+                { value: 'color', label: 'Colorful' },
+                { value: 'neutral', label: 'Neutral' },
+              ]}
+            />
+          </div>
           <div className="field">
             <span>Browser fallback port</span>
             <small className="muted">
@@ -74,7 +77,7 @@ export function Settings({ query }: { query: Query<GlobalConfig> }) {
               <code>holt config ui.port 5000</code>.
             </small>
           </div>
-        </div>
+        </GlassSurface>
       )}
     </div>
   );

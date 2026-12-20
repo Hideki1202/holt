@@ -53,7 +53,8 @@ holt ui                             # open the desktop app on this project
 
 `holt ui` opens the Holt desktop app (Electron), on the current project when run inside one. It
 starts on your **profile**: a portfolio with your picture, bio and every project as a card with its
-cover image, description and tags, drawn with Liquid Glass surfaces. Each project has a **task
+cover image, description and tags. The whole app is drawn in Liquid Glass: panels, tabs, menus and
+dialogs refract one wallpaper behind them. Each project has a **task
 board** (create, start, switch and finish tasks), the **timeline** of saves and merges,
 **releases** with "copy Markdown", and a **diff viewer** with syntax highlighting. It refreshes by
 itself when you use the CLI next to it.

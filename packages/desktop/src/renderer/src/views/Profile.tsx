@@ -155,7 +155,7 @@ function ProjectCard({
   const placeholder = { '--cover-hue': hueFor(summary.id) } as CSSProperties;
 
   return (
-    <article className="portfolio-card">
+    <GlassSurface radius={20} className="portfolio-card" contentClassName="portfolio-card-content">
       <button
         type="button"
         className="card-hit"
@@ -215,14 +215,18 @@ function ProjectCard({
           </a>
         )}
       </div>
-    </article>
+    </GlassSurface>
   );
 }
 
 function UnavailableCard({ project }: { project: ProjectListItem }) {
   const { run } = useMutation();
   return (
-    <article className="portfolio-card unavailable">
+    <GlassSurface
+      radius={20}
+      className="portfolio-card unavailable"
+      contentClassName="portfolio-card-content"
+    >
       <div className="card-body">
         <strong>{project.name}</strong>
         <div className="path">{project.path}</div>
@@ -238,6 +242,6 @@ function UnavailableCard({ project }: { project: ProjectListItem }) {
           Remove from list
         </Button>
       </div>
-    </article>
+    </GlassSurface>
   );
 }

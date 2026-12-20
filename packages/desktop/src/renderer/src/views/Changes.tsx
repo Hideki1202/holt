@@ -1,5 +1,6 @@
 import type { FileDiff } from '@holt/core';
 import { useEffect, useMemo, useState } from 'react';
+import { GlassSelect, GlassSurface, GlassSwitcher } from '../components/glass';
 import { Empty, ErrorBox, short } from '../components/ui';
 import { highlightLine, languageFor } from '../highlight';
 import { useQuery } from '../state';
@@ -35,40 +36,35 @@ export function Changes({
   return (
     <div className="changes">
       <div className="toolbar">
-        <div className="segmented">
-          <button
-            type="button"
-            className={source.kind === 'unsaved' ? 'active' : ''}
-            onClick={() => onSource({ kind: 'unsaved' })}
-          >
-            Unsaved
-          </button>
-          {source.kind === 'save' && (
-            <button type="button" className="active">
-              Save {short(source.hash)}
-            </button>
-          )}
-        </div>
-        <label className="inline-field">
+        <GlassSwitcher
+          role="radiogroup"
+          label="Changes to show"
+          value={source.kind === 'save' ? 'save' : source.kind === 'task' ? 'task' : 'unsaved'}
+          onChange={(value) => value === 'unsaved' && onSource({ kind: 'unsaved' })}
+          items={[
+            { value: 'unsaved', label: 'Unsaved' },
+            ...(source.kind === 'save'
+              ? [{ value: 'save', label: `Save ${short(source.hash)}` }]
+              : []),
+            ...(source.kind === 'task' ? [{ value: 'task', label: `Task #${source.id}` }] : []),
+          ]}
+        />
+        <div className="inline-field">
           <span className="muted">Task</span>
-          <select
+          <GlassSelect
+            label="Task"
             value={source.kind === 'task' ? source.id : ''}
-            onChange={(event) =>
-              event.target.value
-                ? onSource({ kind: 'task', id: event.target.value })
-                : onSource({ kind: 'unsaved' })
+            onChange={(value) =>
+              value ? onSource({ kind: 'task', id: value }) : onSource({ kind: 'unsaved' })
             }
-          >
-            <option value="">—</option>
-            {tasks.data
-              ?.filter((task) => task.status !== 'todo')
-              .map((task) => (
-                <option key={task.id} value={task.id}>
-                  #{task.id} {task.title}
-                </option>
-              ))}
-          </select>
-        </label>
+            options={[
+              { value: '', label: '—' },
+              ...(tasks.data ?? [])
+                .filter((task) => task.status !== 'todo')
+                .map((task) => ({ value: task.id, label: `#${task.id} ${task.title}` })),
+            ]}
+          />
+        </div>
         {files.length > 0 && (
           <span className="muted small">
             {files.length} file{files.length === 1 ? '' : 's'} ·{' '}
@@ -85,29 +81,31 @@ export function Changes({
 
       {files.length > 0 && (
         <div className="diff-layout">
-          <ul className="file-list">
-            {files.map((entry) => (
-              <li key={entry.path}>
-                <button
-                  type="button"
-                  className={entry.path === selected ? 'active' : ''}
-                  onClick={() => setSelected(entry.path)}
-                  title={entry.path}
-                >
-                  <span className={`status-letter ${entry.status}`}>
-                    {entry.status === 'added' ? 'A' : entry.status === 'deleted' ? 'D' : 'M'}
-                  </span>
-                  <span className="file-name">{entry.path}</span>
-                  {!entry.binary && (
-                    <span className="file-counts">
-                      <span className="plus">+{entry.additions}</span>
-                      <span className="minus">−{entry.deletions}</span>
+          <GlassSurface radius={18} className="file-panel" contentClassName="file-panel-content">
+            <ul className="file-list">
+              {files.map((entry) => (
+                <li key={entry.path}>
+                  <button
+                    type="button"
+                    className={entry.path === selected ? 'active' : ''}
+                    onClick={() => setSelected(entry.path)}
+                    title={entry.path}
+                  >
+                    <span className={`status-letter ${entry.status}`}>
+                      {entry.status === 'added' ? 'A' : entry.status === 'deleted' ? 'D' : 'M'}
                     </span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
+                    <span className="file-name">{entry.path}</span>
+                    {!entry.binary && (
+                      <span className="file-counts">
+                        <span className="plus">+{entry.additions}</span>
+                        <span className="minus">−{entry.deletions}</span>
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </GlassSurface>
           {file && <DiffView file={file} />}
         </div>
       )}
@@ -127,7 +125,7 @@ function DiffView({ file }: { file: FileDiff }) {
   );
 
   return (
-    <div className="diff">
+    <GlassSurface radius={18} className="diff" contentClassName="diff-content">
       <div className="diff-file">{file.path}</div>
       {file.binary ? (
         <div className="muted diff-binary">Binary file changed</div>
@@ -146,7 +144,7 @@ function DiffView({ file }: { file: FileDiff }) {
           </tbody>
         </table>
       )}
-    </div>
+    </GlassSurface>
   );
 }
 

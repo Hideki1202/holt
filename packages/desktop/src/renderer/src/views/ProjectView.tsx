@@ -1,6 +1,7 @@
 import type { ProjectSummary, StatusResult } from '@holt/core';
 import { useState } from 'react';
 import { call } from '../api';
+import { GlassSurface, GlassSwitcher } from '../components/glass';
 import { Badge, Button, ErrorBox } from '../components/ui';
 import { useImageSrc } from '../images';
 import { useMutation, useQuery } from '../state';
@@ -53,7 +54,11 @@ export function ProjectView({ projectId, onClosed }: { projectId: string; onClos
   const summary = project.data;
   return (
     <div className="page project">
-      <header className="project-header">
+      <GlassSurface
+        radius={22}
+        className="project-header"
+        contentClassName="project-header-content"
+      >
         <div className="project-heading">
           {summary && <ProjectCover summary={summary} />}
           <div className="title">
@@ -76,7 +81,7 @@ export function ProjectView({ projectId, onClosed }: { projectId: string; onClos
           )}
           {summary?.latestRelease && <Badge>{summary.latestRelease}</Badge>}
         </div>
-      </header>
+      </GlassSurface>
 
       {status.data && (
         <StatusBar
@@ -86,21 +91,26 @@ export function ProjectView({ projectId, onClosed }: { projectId: string; onClos
         />
       )}
 
-      <nav className="tabs">
-        {TABS.map((entry) => (
-          <button
-            key={entry.id}
-            type="button"
-            className={`tab${tab === entry.id ? ' active' : ''}`}
-            onClick={() => setTab(entry.id)}
-          >
-            {entry.label}
-            {entry.id === 'changes' && status.data && !status.data.clean && (
-              <span className="tab-dot" />
-            )}
-          </button>
-        ))}
-      </nav>
+      <GlassSwitcher<Tab>
+        className="tabs"
+        label="Project sections"
+        value={tab}
+        onChange={setTab}
+        items={TABS.map((entry) => ({
+          value: entry.id,
+          label: (
+            <>
+              {entry.label}
+              {entry.id === 'changes' && status.data && !status.data.clean && (
+                <>
+                  <span className="tab-dot" aria-hidden="true" />
+                  <span className="sr-only">(unsaved changes)</span>
+                </>
+              )}
+            </>
+          ),
+        }))}
+      />
 
       {editing && summary && (
         <EditProjectDialog project={summary} onClose={() => setEditing(false)} />
@@ -154,7 +164,7 @@ function StatusBar({
   return (
     <>
       {status.merging && (
-        <div className="banner warning">
+        <GlassSurface radius={16} className="banner warning" contentClassName="banner-content">
           <div>
             <strong>Sync in progress.</strong> Fix the conflict markers in your editor, then save
             here to record the merge.
@@ -168,9 +178,13 @@ function StatusBar({
           >
             Cancel sync
           </Button>
-        </div>
+        </GlassSurface>
       )}
-      <div className={`status-bar${status.clean && !status.merging ? ' clean' : ''}`}>
+      <GlassSurface
+        radius={16}
+        className={`status-bar${status.clean && !status.merging ? ' clean' : ''}`}
+        contentClassName="status-content"
+      >
         {status.clean && !status.merging ? (
           <span className="muted">✓ Everything is saved.</span>
         ) : (
@@ -196,7 +210,7 @@ function StatusBar({
             </form>
           </>
         )}
-      </div>
+      </GlassSurface>
     </>
   );
 }

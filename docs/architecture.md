@@ -77,14 +77,31 @@ strict CSP, and only sees the bridge. The main process answers IPC only from the
 whitelists action names, blocks navigation, new windows and webviews, and grants no permission
 except writing to the clipboard. Links open in the system browser.
 
-**Liquid Glass.** The profile page's surfaces use the Liquid Glass material by Heitor Minuzzo,
-vendored unchanged in `src/renderer/src/vendor/liquid-glass/` (AGPL-3.0-only, so the distributed
-desktop app is AGPL-3.0; the other packages stay MIT). `components/glass.tsx` integrates it:
-`GlassStage` creates a scene whose presentational backdrop (covers, the otter, a neutral or
-colorful wash) is refracted by each `GlassSurface` registered in it, with the approved recipe
-(`strength 1`, `edgeProfile 'extended'`, `edgeWidth 1.2`, photo adaptation on). Real content
-stays sharp above the material; `GlassChip` is the translucent state layer for buttons on glass.
-Reduced transparency, higher contrast and forced colors fall back to solid surfaces.
+**Liquid Glass.** The whole interface uses the Liquid Glass material by Heitor Minuzzo, vendored
+unchanged in `src/renderer/src/vendor/liquid-glass/` (AGPL-3.0-only, so the distributed desktop
+app is AGPL-3.0; the other packages stay MIT). `components/glass.tsx` integrates it with the
+approved recipe (`strength 1`, `edgeProfile 'extended'`, `edgeWidth 1.2`, photo adaptation on):
+
+- `GlassStage` creates a scene. The app root is one: its presentational **wallpaper** (the
+  neutral or colorful wash plus a quiet otter) sits behind everything, and every panel (sidebar,
+  project header, status bar, board columns, timeline, releases, diff, settings, portfolio cards)
+  is a `GlassSurface` refracting it. The profile hero and each card cover are nested stages with
+  their own backdrop (the otter, the cover photo).
+- Panels scroll while the wallpaper stays put, so `Content` re-aligns the lenses on scroll and on
+  layout changes (`scene.refresh()` per animation frame).
+- Controls on glass are **state layers**, not new lenses: buttons, fields, task cards, the
+  selected nav item and list options use a translucent fill with their own rim.
+- `GlassSwitcher` (tabs and segmented choices) slides a glass indicator between items; arrow
+  keys move it, and reduced motion removes the animation.
+- `GlassSelect` replaces native `<select>`s, whose popups cannot be glass: a listbox with
+  `aria-activedescendant`, arrow keys, Home/End, Enter, Escape (focus back to the trigger) and
+  outside clicks. The open menu lifts its panel above neighbors.
+- Dialogs render in a portal: a full-window stage of the same wallpaper with the dialog as a
+  glass surface on it, so the lens refracts what is really behind it. Focus moves in and returns
+  to the opener.
+- Toasts stay solid: they float over arbitrary content that is not part of any backdrop.
+- Reduced transparency, higher contrast and forced colors fall back to solid surfaces (the
+  vendored CSS).
 
 **Browser mode.** `holt ui --browser` serves the same built renderer from `@holt/server`. When
 `window.holt` is missing, the renderer talks HTTP to `/api/actions/:name` with the token from the

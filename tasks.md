@@ -116,6 +116,8 @@ process calls `@holt/core` directly: no local port, no token.
 - [x] `holt config project -t -d -i -l --tags` and `holt config profile -n -b -a -l`
 - [x] Edit dialogs in the app, with a native image picker
 - [x] Liquid Glass surfaces (vendored, AGPL-3.0) with neutral and colorful backdrops
+- [x] Liquid Glass across the whole app: wallpaper stage, glass sidebar and panels, sliding
+      switchers, glass select menus, glass dialogs, state-layer buttons and fields
 
 ## 10. Performance
 

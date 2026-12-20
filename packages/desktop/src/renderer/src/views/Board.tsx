@@ -1,6 +1,7 @@
 import type { Task, TaskStatus, TaskType } from '@holt/core';
 import { useState } from 'react';
 import { type ApiError, call } from '../api';
+import { GlassSelect, GlassSurface } from '../components/glass';
 import { Button, Empty, ErrorBox, Modal, TypeBadge, timeAgo } from '../components/ui';
 import { useMutation, useQuery } from '../state';
 
@@ -78,7 +79,12 @@ export function Board({
         {COLUMNS.map((column) => {
           const items = list.filter((task) => task.status === column.status);
           return (
-            <div key={column.status} className={`column ${column.status}`}>
+            <GlassSurface
+              key={column.status}
+              radius={20}
+              className={`column ${column.status}`}
+              contentClassName="column-content"
+            >
               <div className="column-header">
                 <span>{column.title}</span>
                 <span className="column-count">{items.length}</span>
@@ -124,10 +130,11 @@ export function Board({
                         </Button>
                       )}
                     </div>
+                    <span className="glass-rim" aria-hidden="true" />
                   </article>
                 );
               })}
-            </div>
+            </GlassSurface>
           );
         })}
       </div>
@@ -243,13 +250,12 @@ function NewTask({ projectId }: { projectId: string }) {
         onChange={(event) => setTitle(event.target.value)}
       />
       <div className="row">
-        <select value={type} onChange={(event) => setType(event.target.value as TaskType)}>
-          {TYPES.map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </select>
+        <GlassSelect<TaskType>
+          label="Task type"
+          value={type}
+          onChange={setType}
+          options={TYPES.map((value) => ({ value, label: value }))}
+        />
         <Button small type="submit" disabled={busy || title.trim() === ''}>
           Add
         </Button>

@@ -1,7 +1,8 @@
 import type { ProjectListItem } from '@holt/actions';
 import type { Theme } from '@holt/core';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { bridge, call } from './api';
+import { GlassStage, GlassSurface, useGlassScene, Wallpaper } from './components/glass';
 import { Logo, Toasts } from './components/ui';
 import { useMutation, useQuery, useToasts } from './state';
 import { Profile } from './views/Profile';
@@ -14,6 +15,42 @@ function applyTheme(theme: Theme | undefined) {
   const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
   const resolved = theme === 'system' ? (prefersLight ? 'light' : 'dark') : (theme ?? 'dark');
   document.documentElement.dataset.theme = resolved;
+}
+
+/**
+ * The scrolling content area. The wallpaper stays put while panels move,
+ * so the glass is re-aligned on scroll and whenever the layout changes.
+ */
+function Content({ children }: { children: ReactNode }) {
+  const scene = useGlassScene();
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!scene || !element) return;
+    let frame = 0;
+    const refresh = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => scene.refresh());
+    };
+    element.addEventListener('scroll', refresh, { passive: true });
+    const resize = new ResizeObserver(refresh);
+    for (const child of element.children) resize.observe(child);
+    const mutations = new MutationObserver(refresh);
+    mutations.observe(element, { childList: true, subtree: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      element.removeEventListener('scroll', refresh);
+      resize.disconnect();
+      mutations.disconnect();
+    };
+  }, [scene]);
+
+  return (
+    <main ref={ref} className="content">
+      {children}
+    </main>
+  );
 }
 
 export function App() {
@@ -47,10 +84,20 @@ export function App() {
   }
 
   const list: ProjectListItem[] = projects.data ?? [];
+  const colorful = config.data?.ui.backdrop !== 'neutral';
+  useEffect(() => {
+    // Dialogs read it to draw the same wallpaper.
+    document.documentElement.dataset.holtBackdrop = colorful ? 'color' : 'neutral';
+  }, [colorful]);
 
   return (
-    <div className="app">
-      <aside className="sidebar">
+    <GlassStage
+      className="app"
+      colorful={colorful}
+      backdropKey="wallpaper"
+      backdrop={<Wallpaper />}
+    >
+      <GlassSurface radius={22} className="sidebar" contentClassName="sidebar-content">
         <button
           type="button"
           className="brand"
@@ -67,6 +114,7 @@ export function App() {
             onClick={() => setRoute({ page: 'profile' })}
           >
             Profile
+            <span className="glass-rim" aria-hidden="true" />
           </button>
           <div className="nav-heading">Projects</div>
           {list.map((project) => (
@@ -81,6 +129,7 @@ export function App() {
               {project.summary?.latestRelease && (
                 <span className="nav-version">{project.summary.latestRelease}</span>
               )}
+              <span className="glass-rim" aria-hidden="true" />
             </button>
           ))}
           <button type="button" className="nav-item add" onClick={addProject}>
@@ -94,11 +143,12 @@ export function App() {
             onClick={() => setRoute({ page: 'settings' })}
           >
             Settings
+            <span className="glass-rim" aria-hidden="true" />
           </button>
         </div>
-      </aside>
+      </GlassSurface>
 
-      <main className="content">
+      <Content>
         {route.page === 'profile' && (
           <Profile
             projects={projects}
@@ -115,8 +165,8 @@ export function App() {
             onClosed={() => setRoute({ page: 'profile' })}
           />
         )}
-      </main>
+      </Content>
       <Toasts />
-    </div>
+    </GlassStage>
   );
 }
