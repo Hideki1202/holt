@@ -39,9 +39,9 @@ export function useImageSrc(ref: ImageRef | null | undefined, projectId?: string
   return key ? src : null;
 }
 
-/** A stable hue per project, for covers without an image. */
-export function hueFor(id: string): number {
+/** A stable gradient (0, 1 or 2) from Holt's palette, for covers without an image. */
+export function toneFor(id: string): number {
   let hash = 0;
   for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return hash % 360;
+  return hash % 3;
 }

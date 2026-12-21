@@ -1205,14 +1205,6 @@ button:focus-visible {
   position: absolute;
   inset: 0;
 }
-.hero-otter {
-  position: absolute;
-  right: 3%;
-  top: 50%;
-  height: 112%;
-  transform: translateY(-50%);
-  opacity: 0.95;
-}
 .hero-card {
   width: min(640px, 68%);
   z-index: 1;
@@ -1348,19 +1340,6 @@ button:focus-visible {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.card-placeholder {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background:
-    radial-gradient(circle at 25% 20%, hsl(var(--cover-hue) 70% 45% / 0.55), transparent 60%),
-    linear-gradient(135deg, hsl(var(--cover-hue) 45% 24%), hsl(calc(var(--cover-hue) + 60) 55% 14%));
-}
-.card-placeholder img {
-  width: 46%;
-  opacity: 0.9;
 }
 .card-caption {
   position: absolute;
@@ -1542,7 +1521,7 @@ textarea:focus {
 }
 
 /* ═══ The whole app on Liquid Glass ═══════════════════════════════════
- * One wallpaper (the stage's wash + a quiet otter) sits behind everything;
+ * One wallpaper (the stage's wash + soft glows) sits behind everything;
  * panels are glass surfaces above it; buttons, fields, task cards and
  * selections are translucent state layers with their own rim.
  */
@@ -1555,16 +1534,6 @@ textarea:focus {
 .wallpaper {
   position: absolute;
   inset: 0;
-}
-.wallpaper-otter {
-  position: absolute;
-  right: -6%;
-  bottom: -14%;
-  height: 78%;
-  opacity: 0.16;
-}
-[data-theme="light"] .wallpaper-otter {
-  opacity: 0.3;
 }
 .content {
   position: relative;
@@ -2086,4 +2055,121 @@ textarea:focus {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* ── Glows: what the glass refracts ──────────────────────────────────
+ * Soft gradients in Holt's turquoise, blue and violet; grays in the
+ * neutral variant. Colors live behind the material, never on it.
+ */
+.glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.glow-a {
+  width: 62vmax;
+  height: 62vmax;
+  left: -16vmax;
+  top: -24vmax;
+  background: radial-gradient(circle, var(--glow-a) 0%, transparent 68%);
+}
+.glow-b {
+  width: 56vmax;
+  height: 56vmax;
+  right: -18vmax;
+  top: 18%;
+  background: radial-gradient(circle, var(--glow-b) 0%, transparent 68%);
+}
+.glow-c {
+  width: 50vmax;
+  height: 50vmax;
+  left: 22%;
+  bottom: -30vmax;
+  background: radial-gradient(circle, var(--glow-c) 0%, transparent 68%);
+}
+
+/* The hero gathers its glows to the right, where the card does not cover them. */
+.hero-backdrop .glow-a {
+  width: 60%;
+  height: 160%;
+  left: auto;
+  right: 18%;
+  top: -40%;
+}
+.hero-backdrop .glow-b {
+  width: 55%;
+  height: 150%;
+  right: -12%;
+  top: -10%;
+}
+.hero-backdrop .glow-c {
+  width: 50%;
+  height: 140%;
+  left: 40%;
+  bottom: -70%;
+}
+
+[data-theme="dark"] [data-glass-backdrop="aurora"],
+[data-theme="dark"][data-glass-backdrop="aurora"] {
+  --glow-a: #2dd4bf47;
+  --glow-b: #58a6ff3d;
+  --glow-c: #bc8cff38;
+}
+[data-theme="light"] [data-glass-backdrop="aurora"],
+[data-theme="light"][data-glass-backdrop="aurora"] {
+  --glow-a: #2dd4bf66;
+  --glow-b: #58a6ff57;
+  --glow-c: #bc8cff4d;
+}
+[data-theme="dark"] [data-glass-backdrop="none"],
+[data-theme="dark"][data-glass-backdrop="none"] {
+  --glow-a: #ffffff14;
+  --glow-b: #ffffff0f;
+  --glow-c: #ffffff0d;
+}
+[data-theme="light"] [data-glass-backdrop="none"],
+[data-theme="light"][data-glass-backdrop="none"] {
+  --glow-a: #94a3b84d;
+  --glow-b: #94a3b840;
+  --glow-c: #94a3b838;
+}
+
+/* Covers without an image: a gradient from the same palette. */
+.card-placeholder {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 22% 18%, var(--tone-1) 0%, transparent 58%),
+    radial-gradient(circle at 85% 90%, var(--tone-2) 0%, transparent 62%),
+    linear-gradient(135deg, #12212b, #0d1117);
+}
+.card-placeholder.tone-0 {
+  --tone-1: #2dd4bfb3;
+  --tone-2: #58a6ff80;
+}
+.card-placeholder.tone-1 {
+  --tone-1: #58a6ffb3;
+  --tone-2: #bc8cff80;
+}
+.card-placeholder.tone-2 {
+  --tone-1: #bc8cffa6;
+  --tone-2: #2dd4bf80;
+}
+[data-theme="light"] .card-placeholder {
+  background:
+    radial-gradient(circle at 22% 18%, var(--tone-1) 0%, transparent 58%),
+    radial-gradient(circle at 85% 90%, var(--tone-2) 0%, transparent 62%),
+    linear-gradient(135deg, #e6f4f2, #eef1f8);
+}
+
+/* The hero is the page's focal point: its glows are a little stronger. */
+[data-theme="dark"] .hero[data-glass-backdrop="aurora"] {
+  --glow-a: #2dd4bf66;
+  --glow-b: #58a6ff59;
+  --glow-c: #bc8cff52;
+}
+[data-theme="light"] .hero[data-glass-backdrop="aurora"] {
+  --glow-a: #2dd4bf80;
+  --glow-b: #58a6ff6b;
+  --glow-c: #bc8cff61;
 }

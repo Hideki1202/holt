@@ -83,10 +83,11 @@ app is AGPL-3.0; the other packages stay MIT). `components/glass.tsx` integrates
 approved recipe (`strength 1`, `edgeProfile 'extended'`, `edgeWidth 1.2`, photo adaptation on):
 
 - `GlassStage` creates a scene. The app root is one: its presentational **wallpaper** (the
-  neutral or colorful wash plus a quiet otter) sits behind everything, and every panel (sidebar,
+  neutral or colorful wash plus soft turquoise, blue and violet glows, gray in the neutral variant)
+  sits behind everything, and every panel (sidebar,
   project header, status bar, board columns, timeline, releases, diff, settings, portfolio cards)
   is a `GlassSurface` refracting it. The profile hero and each card cover are nested stages with
-  their own backdrop (the otter, the cover photo).
+  their own backdrop (glows, the cover photo).
 - Panels scroll while the wallpaper stays put, so `Content` re-aligns the lenses on scroll and on
   layout changes (`scene.refresh()` per animation frame).
 - Controls on glass are **state layers**, not new lenses: buttons, fields, task cards, the

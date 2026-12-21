@@ -1,11 +1,10 @@
 import type { ProjectListItem } from '@holt/actions';
 import type { GlobalConfig, ProjectSummary } from '@holt/core';
-import { type CSSProperties, useState } from 'react';
+import { useState } from 'react';
 import { call } from '../api';
-import logoUrl from '../assets/logo.png';
-import { GlassChip, GlassStage, GlassSurface } from '../components/glass';
+import { GlassChip, GlassStage, GlassSurface, Glows } from '../components/glass';
 import { Button, Empty, ErrorBox, timeAgo } from '../components/ui';
-import { hueFor, useImageSrc } from '../images';
+import { toneFor, useImageSrc } from '../images';
 import { type Query, useMutation } from '../state';
 import { EditProfileDialog, EditProjectDialog } from './EditDialogs';
 
@@ -52,12 +51,8 @@ export function Profile({
       <GlassStage
         className="hero"
         colorful={colorful}
-        backdropKey="otter"
-        backdrop={
-          <div className="hero-backdrop">
-            <img className="hero-otter" src={logoUrl} alt="" />
-          </div>
-        }
+        backdropKey="glows"
+        backdrop={<Glows className="hero-backdrop" />}
       >
         <GlassSurface radius={28} className="hero-card" contentClassName="hero-content">
           <div className="hero-identity">
@@ -152,7 +147,6 @@ function ProjectCard({
   onEdit(): void;
 }) {
   const src = useImageSrc(summary.image, summary.id);
-  const placeholder = { '--cover-hue': hueFor(summary.id) } as CSSProperties;
 
   return (
     <GlassSurface radius={20} className="portfolio-card" contentClassName="portfolio-card-content">
@@ -170,9 +164,7 @@ function ProjectCard({
           src ? (
             <img className="card-cover" src={src} alt="" />
           ) : (
-            <div className="card-placeholder" style={placeholder}>
-              <img src={logoUrl} alt="" />
-            </div>
+            <div className={`card-placeholder tone-${toneFor(summary.id)}`} />
           )
         }
       >

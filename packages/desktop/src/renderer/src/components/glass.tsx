@@ -10,7 +10,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import logoUrl from '../assets/logo.png';
 import { createGlassScene } from '../vendor/liquid-glass/liquid-glass.js';
 
 type Scene = ReturnType<typeof createGlassScene>;
@@ -441,13 +440,20 @@ export function GlassSelect<T extends string>({
 }
 
 /**
- * What the app's glass refracts: the theme's wash (neutral or colorful, set
- * on the stage) and a large, quiet otter. Presentational only.
+ * Soft glows in Holt's turquoise, blue and violet (grays in the neutral
+ * variant): what the glass refracts. Presentational only.
  */
-export function Wallpaper() {
+export function Glows({ className }: { className: string }) {
   return (
-    <div className="wallpaper">
-      <img className="wallpaper-otter" src={logoUrl} alt="" />
+    <div className={className}>
+      <span className="glow glow-a" />
+      <span className="glow glow-b" />
+      <span className="glow glow-c" />
     </div>
   );
+}
+
+/** The app-wide backdrop behind every glass panel. */
+export function Wallpaper() {
+  return <Glows className="wallpaper" />;
 }
